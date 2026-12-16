@@ -1,0 +1,37 @@
+{
+  "$example": "EXAMPLE of a filled org config, as it looks after org:add, a person's write permission and a few weeks of measurements (a made-up client; the address ends in .invalid and the Id is not an Id). Copy the SHAPE. Every field is explained in ../../../template-client/org/example.json and in docs/HOW-IT-WORKS.md section 4.2.",
+  "$comment": [
+    "Written by `npm run org:add` on 2026-01-12. Read from the org that day:",
+    "  IsSandbox true · OrganizationType Enterprise Edition · TrialExpirationDate none · API v68.0",
+    "NEVER store a token, a password, a client id or a client secret here."
+  ],
+  "org": "template-sandbox",
+  "label": "Template Client (QA sandbox)",
+  "alias": "template-sandbox",
+  "$orgId": "Measured 2026-01-12 (SELECT Id FROM Organization). Every token the tool opens on this org is checked against it.",
+  "orgId": "00D000000000000AAA",
+  "instanceUrl": "https://template--sandbox.sandbox.my.salesforce.invalid",
+  "isSandbox": true,
+  "isReference": false,
+  "$writeGate": [
+    "Allowed on 2026-01-13 by the engagement's owner; agreed with the client's admin in the kick-off call.",
+    "The client's people look into this sandbox, so clientFacing is true: records are deleted by ledger Id only.",
+    "write:verify passed the same day: one Account created and deleted, nothing left."
+  ],
+  "writesAllowed": true,
+  "writesAllowedReason": "QA sandbox of Template Client; creating and deleting test records agreed with the client's Salesforce admin on 2026-01-13.",
+  "clientFacing": true,
+  "$lightningApp": "Pinned 2026-01-14: sellers work in this standard-navigation app; without it a run lands in the app the session used last.",
+  "lightningApp": "c__TPL_Sales",
+  "$caps": [
+    "sessions 3: measured 2026-02-02 with the first proven story, three runs side by side, all three with the solo run's result, no 401 from the org.",
+    "ui 1: the older fixed flow was not measured here."
+  ],
+  "caps": { "ui": 1, "sessions": 3 },
+  "$personaAccess": "Decided 2026-01-20: the team shares one QA sales user; the tool reaches it with Login As from the person's own sign-in.",
+  "personaAccess": {
+    "via": "login-as",
+    "personas": { "salesRep": "qa.salesrep@template-client.example.invalid" }
+  },
+  "authMethod": "sf-cli"
+}

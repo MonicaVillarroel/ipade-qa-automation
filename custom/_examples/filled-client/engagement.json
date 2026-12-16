@@ -1,0 +1,14 @@
+{
+  "$example": "EXAMPLE of a filled engagement.json (a made-up client, Template Client). Copy the SHAPE, never the values. The kit does not read this file: the kit's client is the one folder directly under custom/ that has an org/ folder.",
+  "defaultOrg": "template-sandbox",
+  "$defaultOrg": "The org a command works on when none is named. With two org configs, as here, it is required.",
+  "clientWords": ["clientname", "cln_", "clnkey-", "tcln"],
+  "$clientWords": "Placeholders. In a real project: the client's name, the prefix of its custom fields, its tracker's key with the dash, the prefix of its test records; none may stand in kit/, base/ or scripts/. NEVER the word template itself: the tool's own files use it, and the boundary check would fail on every one of them.",
+  "smokeTest": "kit-smoke",
+  "$smokeTest": "The id of this client's writing smoke test (tests/scenario/kit-smoke/): it creates a quote on screen through the client's first action and deletes it. Named once that test exists.",
+  "project": {
+    "path": "~/Projects/<client>-analysis",
+    "stories": "stories/{key}",
+    "notes": "Meetings are in meetings/, decisions in decisions.md. Search for the feature's own words, not only the story key."
+  }
+}

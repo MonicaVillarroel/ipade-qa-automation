@@ -1,0 +1,10 @@
+{
+  "$example": "EXAMPLE of picker-fields.json (a made-up client): the org's own fields the dashboard's product picker (Catalog & Scenarios) shows beside the platform's. Optional: without the file the picker works with the platform's fields. \"filter\": true offers the field's values as a quick filter; without it the field is a column only. The field names here are invented.",
+  "product": [
+    { "field": "TPL_Sell_Status__c", "label": "Sell status", "filter": true },
+    { "field": "TPL_Cost__c", "label": "Cost" }
+  ],
+  "pricebookEntry": [
+    { "field": "TPL_Floor_Price__c", "label": "Floor price" }
+  ]
+}

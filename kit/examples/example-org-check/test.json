@@ -1,0 +1,15 @@
+{
+  "id": "example-org-check",
+  "kind": "org",
+  "title": "Example, read-only: the org is a sandbox and has what a quote needs",
+  "source": "kit/examples: an example of the format, not a client's expectation. Each check names its own source.",
+  "door": "read",
+  "writes": [],
+  "covers": [
+    "example",
+    "Organization",
+    "Pricebook2",
+    "Product2"
+  ],
+  "status": "draft"
+}

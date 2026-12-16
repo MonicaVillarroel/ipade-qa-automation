@@ -1,0 +1,10 @@
+# ── .push-target — the remote(s) this repository may push to ──────────
+#
+# Read by `scripts/hooks/pre-push`. One destination per line; `#` comments and blank lines are
+# ignored. Compared by host/org/repo rather than by spelling, so the ssh, https and `git+` forms of
+# the same repository all match.
+#
+# A project started from the template replaces the line below with its own repository: every line is
+# a place this repository's history is allowed to land.
+
+https://github.com/IdeaHelixHQ/ih_rlm_qa_template.git

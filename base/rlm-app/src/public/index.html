@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RLM QA</title>
+    <!-- The tab's own mark, inline: the browser asked for /favicon.ico on every load and got a 404. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fe763c'/%3E%3Cpath d='M10 8v16M22 8v16M10 16h12' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* NEW native-CPQ components ONLY. Everything else (body, .content, .card,
+       .card-title/.card-body, .btn*, .config-*, .header, .sandbox-*, .limits-*)
+       comes from style.css — the shared REV design system — so sizes/spacing/
+       fonts stay identical across the tool line. Do NOT re-declare those here. */
+      .hidden {
+        display: none !important;
+      }
+      .muted {
+        color: var(--gray-text, #86868b);
+        font-size: 13px;
+      }
+      .pass {
+        color: var(--pass-text, #34c759);
+        font-weight: 600;
+      }
+      .fail {
+        color: var(--fail-text, #ff3b30);
+        font-weight: 600;
+      }
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .err {
+        background: rgba(255, 59, 48, 0.1);
+        color: var(--fail-text, #ff3b30);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+
+      /* log console (native component) */
+      .log {
+        font-family: "SF Mono", Menlo, monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        background: #1a1a2e;
+        color: #e0e0e0;
+        border-radius: 8px;
+        padding: 12px;
+        max-height: 300px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+
+      /* product picker (native component) */
+      .picker {
+        max-height: 360px;
+        overflow-y: auto;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 10px;
+      }
+      .prow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        font-size: 13px;
+      }
+      .prow:last-child {
+        border-bottom: 0;
+      }
+      .prow code {
+        background: var(--gray-light, #f5f5f7);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .prow .sm {
+        margin-left: auto;
+        font-size: 11px;
+        color: var(--gray-text, #86868b);
+      }
+      .prow input[type="number"] {
+        width: 52px;
+        padding: 5px 6px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 6px;
+        font-family: inherit;
+      }
+
+      /* price-check table (native component) */
+      table.prices {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      table.prices th,
+      table.prices td {
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        padding: 7px 10px;
+        text-align: left;
+      }
+      table.prices th {
+        background: var(--gray-light, #f5f5f7);
+        font-weight: 600;
+      }
+
+      /* CPQ sub-tabs — REV second-row look, sized to match .btn (radius/font/height) */
+      .subtabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .subtab {
+        flex: 1;
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 10px 12px;
+        min-height: 40px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+        color: #1d1d1f;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
+      .subtab:hover {
+        transform: translateY(-1px);
+      }
+      .subtab.active {
+        background: linear-gradient(180deg, #3a3a3c 0%, #1d1d1f 100%);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+
+      /* add-org overlay + method toggle (onboarding component) */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 500;
+      }
+      .overlay .card {
+        width: 460px;
+        max-width: 92vw;
+        max-height: 90vh;
+        overflow-y: auto;
+        margin: 0;
+      }
+      .method-toggle {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .method-toggle label {
+        flex: 1;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 10px;
+        padding: 10px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .method-toggle label.sel {
+        border-color: var(--blue, #007aff);
+        background: rgba(0, 122, 255, 0.06);
+      }
+      .method-toggle input {
+        margin-right: 6px;
+      }
+      .method-toggle .rec {
+        font-size: 11px;
+        color: var(--gray-text, #86868b);
+        display: block;
+        margin-top: 2px;
+        font-weight: 400;
+      }
+      .connect-status {
+        font-size: 13px;
+        margin-top: 10px;
+      }
+
+      /* run progress (native component) — the live view of a run, in the reader's terms */
+      .run-progress {
+        margin-top: 12px;
+        font-size: 13px;
+      }
+      .run-progress .rstep {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 2px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      }
+      .run-progress .rstep:last-child {
+        border-bottom: 0;
+      }
+      /* The mark column is FIXED width so the names line up: a list whose rows shift sideways as each
+         step resolves is harder to read than one that does not move. */
+      .run-progress .rmark {
+        width: 16px;
+        text-align: center;
+        flex: none;
+      }
+      .run-progress .rnum {
+        color: var(--gray-text, #86868b);
+        width: 18px;
+        flex: none;
+      }
+      .run-progress .rname {
+        font-weight: 500;
+      }
+      .run-progress .rtail {
+        margin-left: auto;
+        color: var(--gray-text, #86868b);
+        font-size: 12px;
+      }
+      .run-progress .rnote {
+        padding: 7px 2px;
+        color: var(--gray-text, #86868b);
+      }
+      /* The log is still one click away, and the summary says so rather than being a bare triangle. */
+      .log-disc {
+        margin-top: 12px;
+      }
+      .log-disc > summary {
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--gray-text, #86868b);
+        padding: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── Header (shell chrome) ─────────────────────────── -->
+    <div class="header">
+      <div class="header-top">
+        <!-- The logo with its strokes drawn finer (made from ideahelix-logo.png at four times its size, so it is
+             smooth and fully coloured on every screen); style.css adds its thickness and shadow. -->
+        <img class="brand-logo" src="/ideahelix-logo-fine.png" alt="ideaHelix" />
+        <div class="header-left">
+          <button
+            class="section-nav active"
+            data-section="tests"
+            onclick="switchSection('tests'); loadKitTests()"
+          >
+            Run Tests
+          </button>
+          <span class="section-nav-sep">|</span>
+          <button
+            class="section-nav"
+            data-section="catalog"
+            onclick="switchSection('catalog')"
+          >
+            Catalog &amp; Scenarios
+          </button>
+          <span class="section-nav-sep">|</span>
+          <button
+            class="section-nav"
+            data-section="history"
+            onclick="switchSection('history')"
+          >
+            History
+          </button>
+        </div>
+        <div class="header-right">
+          <div class="sandbox-switcher" id="sandboxSwitcher">
+            <button
+              class="sandbox-badge"
+              id="sandboxBadge"
+              onclick="toggleSandboxPanel()"
+              title="Switch Sandbox"
+            >
+              <span class="sandbox-dot active" id="sandboxDot"></span>
+              <span id="sandboxBadgeLabel">…</span>
+              <!-- Filled from the org's OWN answer (/api/sandboxes/active → kind). It used to
+                   say "Sandbox" unconditionally, which is false on a demo or a production org —
+                   and it is the exact fact the write gate turns on. -->
+              <span class="sandbox-label" id="sandboxKind">…</span>
+              <span class="sandbox-arrow">&#9662;</span>
+            </button>
+            <div class="sandbox-panel" id="sandboxPanel" style="display: none">
+              <div class="sandbox-panel-title">Sandboxes</div>
+              <div id="sandboxList">Loading…</div>
+              <!-- Add sandbox = `npm run org:add`, from here: sign in, the org is asked what it is, and
+                   custom/{engagement}/org/{org}.json is written from that — the same file, the same code.
+                   It NEVER carries writesAllowed: the write gate's human half stays a hand edit in git,
+                   which is the reason this used to be a 501 and the condition on which it no longer is.
+                   Built from the forms' own field recipe (label above input, .config-input). -->
+              <div class="sandbox-row" id="addOrgForm">
+                <div class="sandbox-row-info">
+                  <div class="sandbox-row-name">Add sandbox</div>
+                  <div class="ui-test-field">
+                    <label>SF CLI alias</label>
+                    <input class="config-input" type="text" id="addOrgAlias" placeholder="e.g. client-uat" autocomplete="off" />
+                  </div>
+                  <div class="ui-test-field">
+                    <label>Login URL</label>
+                    <input class="config-input" type="text" id="addOrgUrl" value="https://test.salesforce.com" autocomplete="off" />
+                  </div>
+                  <div class="sandbox-row-meta" id="addOrgStatus">
+                    test.salesforce.com for a sandbox · login.salesforce.com for production or a trial · or the org's My Domain URL.
+                    Writes stay off until you add writesAllowed by hand.
+                  </div>
+                </div>
+                <div class="sandbox-row-actions">
+                  <button class="btn btn-outline btn-sm" id="addOrgBtn" onclick="addSandbox()">Log in &amp; add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- WHO the next run acts as. ONE selector for every form, beside the org it acts on: a selector
+               per form would let the API and UI doors run as different users from the same screen.
+               Built from the sandbox switcher's own classes — the design system is a frozen spec, and
+               this is the same control asking the same kind of question. Hidden when the engagement
+               declares no personas: then every run is the org's own user, and there is nothing to pick. -->
+          <div class="sandbox-switcher" id="personaSwitcher" style="display: none">
+            <button
+              class="sandbox-badge"
+              id="personaBadge"
+              onclick="togglePersonaPanel()"
+              title="Run tests as"
+            >
+              <!-- The SELECTED persona's state, asked of the org: green verified, red refused (e.g. not
+                   logged in), orange connected but unverifiable, grey not yet asked. It replaced the user
+                   badge's dot, which described the org alias — not who the next run acts as. -->
+              <span class="sandbox-dot unknown" id="personaDot"></span>
+              <span class="sandbox-label">Run as</span>
+              <span id="personaBadgeLabel">…</span>
+              <span class="sandbox-arrow">&#9662;</span>
+            </button>
+            <div class="sandbox-panel" id="personaPanel" style="display: none">
+              <div class="sandbox-panel-title">Run tests as</div>
+              <div class="sandbox-panel-hint muted" id="personaIdentitySource"></div>
+              <div id="personaList">Loading…</div>
+              <div class="sandbox-panel-hint muted" id="personaCleanupHint"></div>
+            </div>
+          </div>
+          <button
+            class="open-sandbox-btn"
+            onclick="openCurrentSandbox()"
+            title="Open in browser"
+          >
+            &#x1F310; Open Salesforce
+          </button>
+          <!-- 2b.2b: Reauth / "cannot reach org" affordance — populated by
+             checkActiveAuth() when the active org's honest status is not-authed. -->
+          <div class="auth-affordance hidden" id="authAffordance"></div>
+          <!-- With personas declared, the username and its dot are hidden: the `Run as` control above is the
+               ONE identity control, and the org's own login is its "Org user" row. Without personas this
+               badge is still the only place the user is named, and stays as it was. -->
+          <!-- Discover moved to the catalog line of Catalog & Scenarios (owner, 2026-12-04). -->
+          <button class="limits-btn" id="btnRestart" onclick="restartServer()" title="Restart server" aria-label="Restart server">&#x21BB; Restart</button>
+          <div class="user-badge" id="userBadge">
+            <span class="user-dot" id="userDot"></span>
+            <span id="usernameDisplay">…</span>
+          </div>
+        </div>
+      </div>
+    <!-- What is running and what waits, inside the sticky header so that scrolling never hides it. -->
+      <div id="opsBanner" class="op-lock-banner" style="display: none"></div>
+    </div>
+
+    <!-- ── Daily API bar ─────────────────────────────────── -->
+    <div id="limitsBar" class="limits-bar">
+      <div class="limits-left">
+        <div class="limits-item">
+          <span class="limits-label">Daily API</span>
+          <span class="limits-value" id="limDailyUsed">--</span>
+          <span class="limits-sep">/</span>
+          <span class="limits-max" id="limDailyMax">--</span>
+          <div class="limits-progress">
+            <div
+              class="limits-progress-fill"
+              id="limDailyBar"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+        <span class="limits-dash">&mdash;</span>
+        <div class="limits-item">
+          <span class="limits-label">Remaining</span>
+          <span class="limits-value" id="limRemaining">--</span>
+          <span class="limits-label"
+            >(<span id="limRemainingPct">--</span>%)</span
+          >
+        </div>
+        <span class="limits-dash">&mdash;</span>
+        <div class="limits-item">
+          <span class="limits-label">Session</span>
+          <span class="limits-value" id="limSessionCalls">0</span>
+          <span class="limits-label">calls</span>
+        </div>
+        <span class="limits-dash">&mdash;</span>
+        <div class="limits-item">
+          <span class="limits-label">Storage</span>
+          <span class="limits-value" id="limStorageUsed">--</span>
+          <span class="limits-sep">/</span>
+          <span class="limits-max" id="limStorageMax">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Operations status strip — every active op, per (org, plane); app-status.js -->
+
+    <!-- ══ SECTION: CPQ Product Tests (Single | Bulk — consume the catalog) ══ -->
+    <!-- The section the tool OPENS ON. Nothing calls switchSection() at startup, so this
+         markup IS the initial state: the container without `hidden` and the nav button
+         with `active` must name the SAME section, or the header highlights one panel
+         while another is on screen. -->
+    <!-- ══ SECTION: Tests — the library of tests written as scripts (tests/), run without a model ══ -->
+    <div class="content" id="section-tests">
+      <div id="kitTestsKinds" class="subtabs"></div>
+      <div class="card">
+        <div class="card-title">
+          Tests <span class="muted" id="kitTestsCount"></span>
+        </div>
+        <div class="card-body">
+          <div class="card-frame">
+          <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap">
+            <button class="btn btn-outline btn-sm" id="btnKitTestsRefresh">&#8635; Refresh</button>
+            <input type="text" id="kitTestsFilter" class="config-input hist-search" placeholder="id, title, covers…" autocomplete="off" />
+            <label class="muted" style="margin-left: 12px">
+              <input type="checkbox" id="kitTestsKeep" /> keep the records in the org
+            </label>
+            <span id="kitTestsPicked" class="muted" style="margin-left: auto"></span>
+            <button class="btn btn-primary btn-sm" id="btnKitTestsRunSelected">Run selected</button>
+          </div>
+          <div id="kitTestsList" class="muted">Open to load…</div>
+          </div>
+        </div>
+      </div>
+      <div class="card hidden" id="kitTestsEvidenceCard">
+        <div class="card-title">Evidence <span class="muted" id="kitTestsEvidenceTitle"></span></div>
+        <div class="card-body" id="kitTestsEvidence"></div>
+      </div>
+      <div class="card hidden" id="kitTestsProgressCard">
+        <div class="card-title">Run <span class="muted" id="kitTestsProgressTitle"></span></div>
+        <div class="card-body" id="kitTestsProgress"></div>
+      </div>
+    </div>
+
+    <!-- ══ SECTION: Catalog & Scenarios — ONE form to start a scenario with its inputs chosen first (owner, 2026-12-04) ══
+         It replaced the four old forms (API Single, API Bulk, UI Test, UI Bulk), removed on 2026-12-04: one ticked product is the old single
+         run of the chosen door, several are the old sweep. The ids carry the prefix `cs`, so the shared run and
+         picker functions of app-tests.js / app-bulk.js find them; app-catalog.js wires the form. -->
+    <div class="content hidden" id="section-catalog">
+      <!-- Universal scenarios (B3, 2026-12-04): the kit's scenario, catalog and pricing tests that declare inputs, each
+           opening the same inputs form as Run Tests; app-kit-tests.js fills it, and it stays hidden while there is none. -->
+      <div id="csUniversal" class="hidden"></div>
+      <!-- The door, as the kind bars of Run Tests and History: which of the old engines Run calls. -->
+      <div class="subtabs cs-door-bar" id="csDoor">
+        <button type="button" class="subtab active" data-csdoor="api">API<span class="cs-sub">through the API, a new account per quote</span></button>
+        <button type="button" class="subtab" data-csdoor="ui">Screen<span class="cs-sub">on screen, like a user</span></button>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          Catalog &amp; Scenarios <span class="muted" id="csStatusOrg"></span>
+        </div>
+        <div class="card-body">
+          <div class="card-frame">
+            <div class="cs-catalog-line">
+              <span id="csCatalogLine" class="muted">Catalog: loading…</span>
+              <button class="btn btn-outline btn-sm cs-discover" id="btnDiscover" type="button" onclick="discoverCatalog()" title="Read the catalog from the org again">&#128269; Discover</button>
+            </div>
+            <div class="cs-warn hidden" id="csScopeWarn"></div>
+
+            <div class="cs-filters" id="csFilters">
+              <div class="ui-test-field cs-f-text">
+                <label>Filter products</label>
+                <input class="config-input hist-search" type="text" id="csFilter" placeholder="code or name…" autocomplete="off" />
+              </div>
+              <div class="ui-test-field">
+                <label>Catalog</label>
+                <select class="config-input config-select" id="csCatalog"><option value="">All catalogs</option></select>
+              </div>
+              <div class="ui-test-field">
+                <label>Category</label>
+                <select class="config-input config-select" id="csCategory"><option value="">All categories</option></select>
+              </div>
+              <div class="ui-test-field">
+                <label>Price book</label>
+                <select class="config-input config-select" id="csPricebook"><option value="">Loading…</option></select>
+              </div>
+              <div class="ui-test-field">
+                <label>Currency</label>
+                <select class="config-input config-select" id="csCurrency"><option value="">All currencies</option></select>
+              </div>
+              <div class="ui-test-field">
+                <label>Bundle or flat</label>
+                <select class="config-input config-select" id="csShape">
+                  <option value="">Any</option>
+                  <option value="bundle">Bundle (has components)</option>
+                  <option value="flat">Flat (no components)</option>
+                </select>
+              </div>
+              <div class="ui-test-field">
+                <label>Selling model</label>
+                <select class="config-input config-select" id="csSellingModel"><option value="">Any</option></select>
+              </div>
+              <div class="ui-test-field">
+                <label>Disqualified</label>
+                <select class="config-input config-select" id="csDisq">
+                  <option value="">Any</option>
+                  <option value="no">Not disqualified</option>
+                  <option value="yes">Disqualified</option>
+                </select>
+              </div>
+              <!-- One select per field the engagement's picker-fields.json marks "filter": true (app-catalog.js). -->
+            </div>
+
+            <div class="cs-list-head">
+              <button class="btn btn-outline btn-sm" id="btnCsAll" type="button">Select all shown</button>
+              <button class="btn btn-outline btn-sm" id="btnCsNone" type="button">Clear selection</button>
+              <!-- Ticks survive a filter; this shows them alone, wherever the filters are (ticked rows also sort first). -->
+              <button class="btn btn-outline btn-sm hidden" id="btnCsOnlyPicked" type="button" aria-pressed="false">Show selected only</button>
+              <button class="btn btn-outline btn-sm" id="btnCsGroupTicked" type="button"
+                title="One ticked product runs as a single run of the chosen door; several run as a sweep, one quote per product. Rows given the SAME Group text go on ONE multi-line quote; this button puts every ticked row without a group into a new one.">Group ticked → one quote</button>
+              <button class="btn btn-outline btn-sm hidden" id="btnCsUngroupAll" type="button">Ungroup all</button>
+              <span class="muted cs-shown" id="csPickHint">—</span>
+              <span class="cs-group-hint muted hidden" id="csGroupHint">same Group text → one quote</span>
+              <a href="#" class="cs-reset hidden" id="csReset">Reset filters</a>
+              <span class="cs-badge hidden" id="csSelCount">0 selected</span>
+            </div>
+            <div class="cs-table-wrap" id="csPicker">
+              <div class="muted" style="padding: 10px">Loading catalog…</div>
+            </div>
+
+            <!-- The sale scenarios, each by a readable title with its one-line description and its id as quiet text
+                 (app-catalog.js, renderCsScenarios). The chosen name is kept in the hidden #csScenario, which the
+                 shared run functions read. A probe of the tool and the catalog comparison are not offered here. -->
+            <div class="ui-test-field cs-scenario">
+              <label>Test scenario <span class="ui-test-hint" id="csScenarioHint"></span></label>
+              <input type="hidden" id="csScenario" value="" />
+              <div class="cs-scenario-list" id="csScenarioList" role="radiogroup" aria-label="Test scenario"><span class="muted">Loading…</span></div>
+            </div>
+
+            <!-- Attributes: shown while a product is ticked. "Choose manually" is offered only when a ticked product
+                 has an attribute that can be set; otherwise one quiet line says so (app-catalog.js, csSyncAttributes). -->
+            <div class="ui-test-field hidden" id="csAttrField">
+              <label>Attributes <span class="ui-test-hint" id="csAttrHint"></span></label>
+              <div class="muted cs-inline" id="csAttrModes">
+                <label><input type="radio" name="csAttrMode" value="default" checked /> Use tool defaults</label>
+                <label><input type="radio" name="csAttrMode" value="manual" /> Choose manually</label>
+              </div>
+              <div class="muted hidden" id="csAttrNone"></div>
+              <div class="bulk-picker hidden" id="csAttributesPanel"></div>
+            </div>
+
+            <!-- What the old single forms asked about the quote, and the old API sweep about its accounts. Each
+                 block is shown only when Run will read it (app-catalog.js, csSyncInputs). -->
+            <div class="cs-inputs" id="csInputs">
+              <div class="ui-test-field" id="csQuoteNameField">
+                <label>Quote name</label>
+                <input class="config-input config-readonly" type="text" id="csQuoteName" autocomplete="off" readonly />
+                <span class="ui-test-hint" id="csQuoteNameHint">set by the naming policy when the run starts</span>
+              </div>
+              <div class="ui-test-field" id="csQuoteAddrField">
+                <label>Quote address</label>
+                <select class="config-input config-select" id="csQuoteAddr"><option value="">Loading…</option></select>
+                <input class="config-input hidden" type="text" id="csQuoteAddrCustom" placeholder="Street, City, ST, ZIP, Country" />
+                <span class="ui-test-hint" id="csQuoteAddrHint">the postal address the quote is bound to</span>
+              </div>
+              <div class="ui-test-field hidden" id="csAddressesField">
+                <label>Addresses for the accounts</label>
+                <select class="config-input config-select" id="csAddresses"><option value="">Loading…</option></select>
+                <span class="ui-test-hint">a different one per quote; sharing one gets runs refused as duplicates</span>
+              </div>
+              <div class="ui-test-field" id="csCountField">
+                <label>How many locations</label>
+                <select class="config-input config-select" id="csSiteCount"><option value="0">0 — no locations</option></select>
+              </div>
+              <div class="ui-test-field" id="csLocField">
+                <label>Location addresses</label>
+                <select class="config-input config-select" id="csLocations"><option value="">Loading…</option></select>
+                <input class="config-input hidden" type="text" id="csAddress" placeholder="Street, City, ST, ZIP, Country" />
+                <span class="ui-test-hint" id="csLocHint">site addresses this run creates recipients for</span>
+              </div>
+              <div class="ui-test-field hidden" id="csParallelField">
+                <label>Run in parallel</label>
+                <input type="number" class="config-input" id="csParallel" min="1" step="1" value="1" />
+                <span class="ui-test-hint" id="csParallelHint">one quote at a time by default; type a wider number to go faster</span>
+              </div>
+            </div>
+
+            <div class="cs-options">
+              <label><input type="checkbox" id="csCleanup" checked /> Clean up the records</label>
+              <label id="csWatchField"><input type="checkbox" id="csWatch" /> Watch each test in real time
+                <span class="ui-test-hint" id="csWatchHint">opens a visible browser per quote (untick for headless)</span></label>
+              <label id="csAccountField"><input type="checkbox" id="csCreateNewAccount" checked /> Create a new Account</label>
+            </div>
+            <div id="csExistingAccountField" class="hidden cs-existing">
+              <label class="muted">Existing Account <span class="ui-test-hint" id="csExistingAccountHint">start typing a name…</span></label>
+              <div class="autocomplete-wrap">
+                <input class="config-input" type="text" id="csExistingAccountSearch" placeholder="Search accounts by name…" autocomplete="off" />
+                <div id="csExistingAccountSuggestions" class="autocomplete-dropdown hidden"></div>
+              </div>
+            </div>
+
+            <!-- The compare select is drawn only when a priced baseline exists to compare with; the fold is then named
+                 by what is left (app-catalog.js, csSyncBaselineFold). -->
+            <details class="cs-baseline" id="csBaseline">
+              <summary id="csBaselineSummary">Baseline: compare or save</summary>
+              <div class="cs-baseline-row">
+                <div class="ui-test-field hidden" id="csCompareField">
+                  <label>Compare with a priced baseline <span class="ui-test-hint">the computed prices of this run, product by product</span></label>
+                  <select class="config-input" id="csCompareWith"><option value="">Do not compare</option></select>
+                </div>
+                <div class="ui-test-field">
+                  <label>Save as a candidate baseline <span class="ui-test-hint">optional kebab-case label; never replaces an approved one</span></label>
+                  <input type="text" class="config-input" id="csFreezeAs" placeholder="leave empty to save nothing" autocomplete="off" />
+                </div>
+              </div>
+            </details>
+
+            <div class="cs-run-row">
+              <button class="btn btn-primary" id="btnCsRun" disabled>&#9654; Run</button>
+              <button class="btn btn-outline hidden" id="btnCsStop" type="button">&#9632; Stop</button>
+              <span class="muted cs-run-will" id="csRunWill">Tick a product</span>
+              <span id="csReportSlot"></span>
+            </div>
+            <div id="csGate"></div>
+            <div class="err hidden" id="csErr" style="margin-top: 12px"></div>
+            <div class="progress-bar-container hidden" id="csProgressBarTrack">
+              <div class="progress-bar" id="csProgressBarFill"></div>
+            </div>
+            <div class="run-progress hidden" id="csProgress"></div>
+            <div class="run-progress hidden" id="csSteps"></div>
+            <details class="log-disc hidden" id="csLogWrap">
+              <summary>Run log</summary>
+              <div class="log" id="csLog"></div>
+            </details>
+            <div id="csResult" style="margin-top: 12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Catalog comparison: not a sale scenario, so not in the scenario list. Its own small block with the one
+           input it reads (which catalog baseline) and its own Run; choosing it never touches the sale form above.
+           POST /api/core/catalog/regression through `runCatalogScenario(label, "csCat")` (app-tests.js). -->
+      <div class="card" id="csCatalogCompare">
+        <div class="card-title">
+          Catalog comparison <span class="muted">reads the org and compares it with a baseline; creates nothing</span>
+        </div>
+        <div class="card-body">
+          <div class="card-frame">
+            <div class="cs-run-row" id="csCatRunRow">
+              <div class="ui-test-field">
+                <label>Catalog baseline <span class="ui-test-hint">takes as long as a discovery; the baseline is not changed</span></label>
+                <select class="config-input config-select" id="csCatBaseline"><option value="">Loading…</option></select>
+              </div>
+              <button class="btn btn-primary" id="btnCsCatRun" type="button">&#9654; Run</button>
+              <span id="csCatReportSlot"></span>
+            </div>
+            <p class="muted hidden" id="csCatNone">No catalog baseline is saved for this org yet: save one in Reference &rarr; Baselines, then compare.</p>
+            <div class="err hidden" id="csCatErr" style="margin-top: 12px"></div>
+            <div id="csCatResult" style="margin-top: 12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reference: everything the old Products & Baselines tab showed (removed 2026-12-04), as six sub-tabs.
+           Collapsed; each part is filled when it is first shown (app-catalog.js, renderCsRefPane). -->
+      <div class="card">
+        <details class="cs-reference" id="csReference">
+          <summary class="card-title">Reference <span class="muted">catalogs, products, attributes, structure, price books, baselines</span></summary>
+          <div class="card-body">
+            <div class="subtabs" id="csRefTabs">
+              <button type="button" class="subtab active" data-csref="catalogs">Catalogs</button>
+              <button type="button" class="subtab" data-csref="products">Products</button>
+              <button type="button" class="subtab" data-csref="attributes">Attributes</button>
+              <button type="button" class="subtab" data-csref="structure">Structure</button>
+              <button type="button" class="subtab" data-csref="pricebooks">Price books</button>
+              <button type="button" class="subtab" data-csref="baselines">Baselines</button>
+            </div>
+            <div class="card-frame">
+              <div class="cs-ref-pane" data-csref-pane="catalogs"><p class="muted cs-ref-count" id="csRefCatalogsCount"></p><div id="csRefCatalogs" class="muted">Loading…</div></div>
+              <div class="cs-ref-pane hidden" data-csref-pane="products"><p class="muted cs-ref-count" id="csRefProductsCount"></p><div id="csRefProducts" class="muted">Loading…</div></div>
+              <div class="cs-ref-pane hidden" data-csref-pane="attributes"><p class="muted cs-ref-count" id="csRefAttributesCount"></p><div id="csRefAttributes" class="muted">Loading…</div></div>
+              <div class="cs-ref-pane hidden" data-csref-pane="structure"><p class="muted cs-ref-count" id="csRefStructureCount"></p><div id="csRefStructure" class="muted">Loading…</div></div>
+              <!-- The books, the list prices of one book (chosen like the run form's book, never the standard one by
+                   default), and the pricing rules. -->
+              <div class="cs-ref-pane hidden" data-csref-pane="pricebooks"><p class="muted cs-ref-count" id="csRefPricebooksCount"></p><div id="csRefPricebooks" class="muted">Loading…</div></div>
+              <div class="cs-ref-pane hidden" data-csref-pane="baselines">
+                <div class="cs-ref-baseline-head">
+                  <select id="csCollectBook" class="config-input config-select" style="max-width: 280px">
+                    <option value="">loading books…</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" id="btnCsCollectPrices" type="button"
+                    title="Price this book with a fresh parallel run and save the result as its etalon">Collect baseline</button>
+                  <!-- File to file: the capture already on disk becomes the catalog baseline. It never reads the org;
+                       Discover on the catalog line is the one read. A confirm names what will be written. -->
+                  <button class="btn btn-outline btn-sm" id="btnCsSaveCapture" type="button"
+                    title="Save the capture already on disk as the catalog baseline — the org is not read">Save the current capture as a baseline</button>
+                </div>
+                <div id="csRefCollected" class="hidden"></div>
+                <div id="csRefFrozen" class="muted"></div>
+                <div class="log hidden" id="csRefBaselineLog"></div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Products & Baselines was here until 2026-12-04: what it showed and the Reference area lacked (products,
+         attributes, list prices) moved into Reference on Catalog & Scenarios, and the tab went (REDESIGN 10.7). -->
+
+    <!-- ══ SECTION: UI Tests (sub-tabs — structure now, content decided later) ══ -->
+    <!-- The same component as the two History subtabs above (`renderHistory` / `paintHistory` with the prefix
+         "all"), the same star, lock, note, delete and Recycle Bin; what it adds is what a kit test's run needs:
+         its test id and kind, the door, the status as the report has it (a run that did not finish apart from a
+         failed check), the verdict per acceptance criterion and the number of checks. An engine run a kit action
+         started inside a test's run is folded into that test's row. The two old subtabs stay as they are. -->
+    <div class="content hidden" id="section-history">
+      <div id="hist-runs">
+        <!-- The kinds as a bar above the card, like the sub-tab bars: the count beside each name. -->
+        <div id="allHistKinds" class="subtabs"></div>
+        <div class="card">
+          <div class="card-title">
+            History <span class="muted" id="allHistCount"></span>
+            <button
+              type="button"
+              class="card-title-icon-btn"
+              title="Recycle Bin"
+              onclick="switchHistPanel('recycle')"
+            >
+              &#128465;
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="card-frame">
+            <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap">
+              <button class="btn btn-outline btn-sm" id="btnAllHistRefresh">
+                &#8635; Refresh
+              </button>
+              <button class="btn btn-delete-quote btn-sm" id="btnAllHistDelete" disabled>
+                Delete selected
+              </button>
+              <button class="btn btn-outline btn-sm" id="btnAllHistStar" onclick="histAllMark('starred')" disabled>&#9733; Star</button>
+              <button class="btn btn-outline btn-sm" id="btnAllHistLock" onclick="histAllMark('locked')" disabled>&#128274; Lock</button>
+              <!-- Every word must be found in the test id, title, note, run id or TR number (case ignored).
+                   It replaces a select of test ids: typing the id does the same and more. -->
+              <input
+                class="config-input hist-search"
+                type="text"
+                id="allHistSearch"
+                placeholder="test, title, note…"
+                autocomplete="off"
+              />
+              <select class="config-input config-select hist-filter" id="allHistDoor">
+                <option value="">Any door</option>
+                <option value="read">read</option>
+                <option value="api">api</option>
+                <option value="ui">ui</option>
+              </select>
+              <select class="config-input config-select hist-filter" id="allHistStatus">
+                <option value="">Any status</option>
+                <option value="PASS">PASS</option>
+                <option value="FAIL">FAIL</option>
+                <option value="INFO">INFO</option>
+                <option value="STOPPED">Did not finish</option>
+                <option value="problems">Problems (FAIL or did not finish)</option>
+              </select>
+              <span class="muted" id="allHistStatusLine"
+                >Every run on this org &mdash; newest first</span
+              >
+            </div>
+            <div id="allHistory"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="hist-recycle" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            Recycle Bin <span class="muted" id="allTrashCount"></span>
+          </div>
+          <div class="card-body">
+            <div class="toolbar" style="margin-bottom: 12px">
+              <button class="btn btn-outline btn-sm" onclick="switchHistPanel('runs')">
+                &#8592; History
+              </button>
+              <button class="btn btn-outline btn-sm" id="btnAllTrashRefresh">
+                &#8635; Refresh
+              </button>
+              <button class="btn btn-outline btn-sm" id="btnAllTrashRestore" disabled>
+                Restore selected
+              </button>
+              <span class="muted" id="allTrashStatusLine"
+                >Trashed reports on this org &mdash; purged automatically 30 days after deletion</span
+              >
+            </div>
+            <div id="allTrash"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WELCOME-CONNECT (first run — no configured active org) ══ -->
+    <div class="content hidden" id="section-welcome">
+      <div class="card">
+        <div class="card-title">Welcome — connect your first org</div>
+        <div class="card-body">
+          <p class="muted">
+            No org is connected yet. An org is an engagement input in git, not
+            something this page can create — it carries the write-gate permission
+            and the stated reason behind it, which is a decision a person makes.
+            Two commands, and the second one reads the org rather than asking:
+          </p>
+          <pre class="onboard-cmds">sf org login web -a &lt;alias&gt;
+npm run org:add -- &lt;engagement&gt; --alias &lt;alias&gt;</pre>
+          <p class="muted">
+            Then <code>npm run doctor -- &lt;org.json&gt;</code> checks it, and
+            <code>npm run launch -- &lt;org.json&gt;</code> reopens this page
+            pointed at it.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- The ADD-ORG overlay was removed. It posted to `POST /api/sandboxes`, which answers 501
+         by design: an org is an engagement input in git, carrying the write-gate permission and its
+         stated reason. Both of its methods hit that same refusal, so neither could ever succeed — and
+         the ECA branch collected a Client Secret first. A credential must not leave a form that cannot
+         succeed: by the time the server refuses, the secret has already left the browser and can sit in
+         a proxy log, in DevTools history, or in autofill. `npm run org:add` is the supported path. -->
+
+    <!-- BEFORE app-shell.js, and the order is load-bearing: the shell's landing call asks
+         `placeLanding` which section to open, so the helpers have to be defined by then. app-place.js has
+         no side effects at load, which is what makes it safe to put first — and testable at all. -->
+    <!-- FIRST: names this page's org on every API call, so a tab left on another sandbox cannot act on this one. -->
+    <script src="app-org-guard.js"></script>
+    <script src="app-place.js"></script>
+    <script src="app-persona-verify.js"></script>
+    <script src="app-shell.js"></script>
+    <script src="app-tests.js"></script>
+    <!-- AFTER app-tests.js, and that is a dependency rather than a preference: the Bulk form
+         reuses its `ssePost`, `esc`, `showRunActions`, `fetchScenarios`, `fetchLocations`,
+         `pbeForBook` and `productLabel`. Top-level `const`/`function` in a classic script share
+         one global lexical scope, so a later script sees them — an earlier one does not. -->
+    <script src="app-bulk.js"></script>
+    <!-- AFTER app-bulk.js: the Catalog & Scenarios form reuses its picker and sweep functions. -->
+    <script src="app-catalog.js"></script>
+    <script src="app-status.js"></script>
+    <script src="app-kit-tests.js"></script>
+  </body>
+</html>

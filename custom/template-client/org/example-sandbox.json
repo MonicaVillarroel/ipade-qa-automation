@@ -1,0 +1,25 @@
+{
+  "$comment": [
+    "A PLACEHOLDER, not an org. It exists so that a fresh clone passes every offline check (`npm run verify`,",
+    "`npm run test:list`): the kit needs one org config to give the two examples an org name. Nothing can connect",
+    "through it: the address ends in .invalid, a name reserved so that it never resolves (RFC 2606), and no sf",
+    "alias of this name exists. When the first real org is added (`npm run org:add`, docs/NEW-PROJECT.md step 6),",
+    "delete this file and set \"defaultOrg\" in ../engagement.json to the real org's name.",
+    "",
+    "The four fields below are the ones the loader requires (base/rlm-infra/src/org-config/index.ts). Every other",
+    "field, with its meaning and default, is explained in example.json beside this file and in docs/HOW-IT-WORKS.md.",
+    "Keys that start with $ are notes: the loader removes them at every depth."
+  ],
+  "$org": "The org's name inside this tool: the file's own name without .json. It names the org's capture, baseline, ledger and slot folders.",
+  "org": "example-sandbox",
+  "label": "Example sandbox (placeholder, not an org)",
+  "$alias": "The sf CLI alias the tool reads its token through (`sf org login web -a <alias>`).",
+  "alias": "example-sandbox",
+  "$instanceUrl": "The org's own address. `org:add` reads it from the org.",
+  "instanceUrl": "https://example-sandbox.invalid",
+  "isSandbox": true,
+  "isReference": false,
+  "$authMethod": "sf-cli (the CLI holds the token) or external-client-app (headless; see example.json).",
+  "authMethod": "sf-cli",
+  "$writesAllowed": "Absent on purpose: without it the tool creates nothing through this config."
+}

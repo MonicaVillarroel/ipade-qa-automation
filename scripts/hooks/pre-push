@@ -1,0 +1,114 @@
+#!/usr/bin/env sh
+# ══════════════════════════════════════════════════════════════════════
+# ── pre-push — this repository pushes to the remotes it DECLARES, and nowhere else ──
+# ══════════════════════════════════════════════════════════════════════
+#
+# Install once (a local git setting, so it cannot be committed for you):
+#
+#     npm run hooks:install
+#
+# ── Why this exists ──
+#
+# The template and every engagement repository made from it share a tree and differ in what their
+# history may hold. An engagement repository holds client facts by design — org configs, scenarios,
+# captured catalogs. The template holds none, and must not: every engagement reads it.
+#
+# An engagement repository starts with no upstream and no shared ancestor, so a push to
+# the template is not possible by accident on day one. But that safety rests on a remote NOT existing,
+# and the ordinary reason to add one is entirely reasonable: fetching a `base/` improvement. The
+# moment someone runs
+#
+#     git remote add platform <the template repository>
+#
+# for a perfectly good `git fetch`, one mistyped `git push platform main` sends a client's history
+# there. This hook makes that a refusal rather than a mistake with an audience. The same file guards
+# the template in the other direction.
+#
+# ── Why the destination list is a root file ──
+#
+# See `.push-target`'s own header: `package.json` was the obvious place, and it was inside the scan
+# scope of a leak gate this repository no longer has. The file stays where it is.
+#
+# ── Why an unknown destination is REFUSED, not waved through ──
+#
+# A guard that passes when it cannot tell is not a guard; it is a tick. If `.push-target` is missing
+# or declares nothing, this refuses and says so. The bypass is `--no-verify`, deliberately: a hook that
+# cannot be bypassed gets uninstalled instead, and then it guards nothing at all.
+
+set -u
+
+REMOTE_NAME="${1:-}"
+REMOTE_URL="${2:-}"
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || ROOT="."
+TARGETS="$ROOT/.push-target"
+
+# Compare host/org/repo, not spelling. `git@host:Org/Repo.git`, `https://host/Org/Repo.git` and
+# `ssh://git@host/Org/Repo` are one destination written three ways, and a guard that missed that
+# would be bypassed by whichever form the person happened to paste.
+#
+# The CR is stripped first. `.gitattributes` pins `.push-target` to LF, but a file saved by a Windows
+# editor before that rule reached the clone would carry `\r` on every line — and a CR that survives
+# normalisation makes EVERY destination mismatch, refusing every push. Belt and braces, because the
+# failure is total.
+normalise() {
+  printf '%s' "$1" |
+    tr -d '\r' |
+    sed -e 's|^git+||' \
+      -e 's|^ssh://||' \
+      -e 's|^https://||' \
+      -e 's|^http://||' \
+      -e 's|^git@||' \
+      -e 's|:|/|' \
+      -e 's|\.git$||' \
+      -e 's|/*$||' |
+    tr 'A-Z' 'a-z'
+}
+
+# The declared destinations, comments and blank lines removed, CRs dropped.
+declared() {
+  tr -d '\r' <"$TARGETS" | grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$'
+}
+
+if [ ! -f "$TARGETS" ]; then
+  echo ""
+  echo "✗ pre-push: no .push-target at the repository root — destination unknown."
+  echo "  This hook refuses rather than guessing. Create it with the remote(s) this"
+  echo "  repository may push to, one URL per line."
+  echo ""
+  exit 1
+fi
+
+ACTUAL=$(normalise "$REMOTE_URL")
+ALLOWED_COUNT=0
+MATCHED=0
+
+# The count stays 0 for an empty or comment-only file — the state that must refuse, not the state that
+# silently passes.
+for raw in $(declared 2>/dev/null); do
+  ALLOWED_COUNT=$((ALLOWED_COUNT + 1))
+  if [ "$(normalise "$raw")" = "$ACTUAL" ]; then MATCHED=1; fi
+done
+
+if [ "$ALLOWED_COUNT" -eq 0 ]; then
+  echo ""
+  echo "✗ pre-push: .push-target declares no destination — refusing."
+  echo "  An empty allowlist is not permission to push anywhere; it is a missing answer."
+  echo ""
+  exit 1
+fi
+
+if [ "$MATCHED" -ne 1 ]; then
+  echo ""
+  echo "✗ pre-push: REFUSED — this is not a declared destination for this repository."
+  echo ""
+  echo "    pushing to : ${REMOTE_NAME}  ${REMOTE_URL}"
+  echo "    declared   : $(declared | tr '\n' ' ')"
+  echo ""
+  echo "  If this destination is genuinely correct, add it to .push-target deliberately."
+  echo ""
+  exit 1
+fi
+
+echo "pre-push: destination ok — ${ACTUAL}"
+exit 0

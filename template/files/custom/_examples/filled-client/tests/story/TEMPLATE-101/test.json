@@ -1,0 +1,43 @@
+{
+  "$example": "EXAMPLE of a story test's manifest (a made-up story of a made-up client). In a real project this folder is tests/story/<key>/ at the repository's root, made by `npm run test:new -- story <key> \"<title>\"`. The kit never finds this copy: it reads tests/ and kit/examples/ only.",
+  "id": "TEMPLATE-101",
+  "kind": "story",
+  "title": "A seller finds an active product in the quote's product browser",
+  "source": "the project's stories/TEMPLATE-101/story.md (taken from the tracker on 2026-02-02); the acceptance criteria below are its own, word for word",
+  "orgs": [
+    "template-sandbox"
+  ],
+  "persona": "salesRep",
+  "$persona": "The criteria speak of a seller, so the browser runs as the seller's QA user (Login As; the role is bound in the org config's personaAccess). Without this key a test runs as the connected admin.",
+  "door": "ui",
+  "writes": [],
+  "covers": [
+    "Quote",
+    "Browse Catalogs",
+    "Browse Products",
+    "catalog",
+    "Product2",
+    "active product",
+    "inactive product",
+    "ProductCategoryProduct",
+    "seller",
+    "Login As"
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "A seller can find an active product of the catalog by its name in the quote's product browser"
+    },
+    {
+      "id": "AC2",
+      "text": "An inactive product is not offered"
+    }
+  ],
+  "related": {
+    "parent": "TEMPLATE-90",
+    "stories": [
+      "TEMPLATE-102"
+    ]
+  },
+  "status": "draft"
+}

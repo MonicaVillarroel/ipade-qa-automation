@@ -1,0 +1,64 @@
+#!/usr/bin/env sh
+# ══════════════════════════════════════════════════════════════════════
+# ── pre-commit — the gates that must never be red in a commit ─────────
+# ══════════════════════════════════════════════════════════════════════
+#
+# Install once (it is a local git setting, so it cannot be committed for you):
+#
+#     npm run hooks:install
+#
+# `npm run doctor` reports whether it is installed, so a fresh clone finds out.
+#
+# ── Why this exists, precisely ──
+#
+# A commit landed on this branch with the leak gate RED. The discipline in place —
+# "run verify before committing" — did not catch it, because the mistake was in the
+# COMMAND, not in the discipline:
+#
+#     npm run verify | grep -E "..." && git commit …
+#
+# `grep` exits 0 when it finds lines. It found the failure lines, so the `&&` chain
+# continued and the commit went through. Every part of that reads correctly and the
+# logic is inverted. A human check cannot catch a mistake in the checking itself;
+# a hook that git invokes regardless of how the commit was typed can.
+#
+# ── Why not the full `npm run verify` ──
+#
+# The test suite is ~12 s. A pre-commit hook people wait 15 s for is a pre-commit
+# hook people start passing `--no-verify` to, and then it guards nothing. So this
+# runs the two gates that are fast AND that a commit can genuinely break:
+#
+#     type-check   a commit that does not compile is never useful
+#     dep:check    the dependency law is what keeps the base extractable
+#
+# The tests are NOT run here, and as of the removal of CI they are not run
+# automatically anywhere: `npm run verify` before a push is what runs them, and
+# that is a person's job now. What is SKIPPED is printed for exactly that reason
+# — nobody should read a green hook as a green suite.
+#
+# `--no-verify` still bypasses this, deliberately: a hook that cannot be bypassed
+# gets uninstalled instead.
+
+set -u
+
+echo ""
+echo "pre-commit: type-check · dep:check   (tests NOT run — use npm run verify)"
+
+if ! npm run --silent type-check; then
+  echo ""
+  echo "✗ pre-commit: type-check failed — commit refused."
+  exit 1
+fi
+
+if ! npm run --silent dep:check >/dev/null; then
+  echo ""
+  echo "✗ pre-commit: dep:check failed — a module imports something it may not."
+  echo "  See docs/MODULE-MAP.md. Run: npm run dep:check"
+  exit 1
+fi
+
+# The leak gate is not run here since 2026-12-02: this repository serves one client and no longer
+# feeds the shared engine, so client facts outside custom/ are expected (SPEC.md, Decisions).
+
+echo "pre-commit: ok  (tests NOT run here — run 'npm run verify' before pushing)"
+echo ""

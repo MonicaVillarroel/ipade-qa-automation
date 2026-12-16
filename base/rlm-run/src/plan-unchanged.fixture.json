@@ -1,0 +1,1362 @@
+{
+ "recordedOn": "the commit before slice B1 touched any step file",
+ "cases": [
+  {
+   "name": "every step",
+   "door": "API",
+   "selection": {},
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "3",
+     "5",
+     "7",
+     "11",
+     "12",
+     "13"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "opportunityId",
+       "accountName",
+       "opportunityName",
+       "accountFormPlan",
+       "opportunityFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": null
+     },
+     {
+      "id": "12",
+      "name": "Submit for fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId"
+      ],
+      "provides": [
+       "fulfillmentPlanId"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": true,
+      "adopts": [
+       {
+        "sobject": "FulfillmentStep",
+        "foreignKey": "FulfillmentPlanId",
+        "parentKey": "fulfillmentPlanId"
+       }
+      ],
+      "skipped": null
+     },
+     {
+      "id": "13",
+      "name": "Assets from fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId",
+       "accountId",
+       "fulfillmentPlanId"
+      ],
+      "provides": [
+       "assetIds"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "Asset",
+        "foreignKey": "AccountId",
+        "parentKey": "accountId"
+       }
+      ],
+      "skipped": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "example: quote-with-one-line",
+   "door": "API",
+   "selection": {
+    "only": [
+     "1",
+     "2",
+     "5"
+    ]
+   },
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "5"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "opportunityId",
+       "accountName",
+       "opportunityName",
+       "accountFormPlan",
+       "opportunityFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "12",
+      "name": "Submit for fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId"
+      ],
+      "provides": [
+       "fulfillmentPlanId"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": true,
+      "adopts": [
+       {
+        "sobject": "FulfillmentStep",
+        "foreignKey": "FulfillmentPlanId",
+        "parentKey": "fulfillmentPlanId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "13",
+      "name": "Assets from fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId",
+       "accountId",
+       "fulfillmentPlanId"
+      ],
+      "provides": [
+       "assetIds"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "Asset",
+        "foreignKey": "AccountId",
+        "parentKey": "accountId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "example: quote-only",
+   "door": "API",
+   "selection": {
+    "only": [
+     "1",
+     "2"
+    ]
+   },
+   "plan": {
+    "willRun": [
+     "1",
+     "2"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "opportunityId",
+       "accountName",
+       "opportunityName",
+       "accountFormPlan",
+       "opportunityFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "12",
+      "name": "Submit for fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId"
+      ],
+      "provides": [
+       "fulfillmentPlanId"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": true,
+      "adopts": [
+       {
+        "sobject": "FulfillmentStep",
+        "foreignKey": "FulfillmentPlanId",
+        "parentKey": "fulfillmentPlanId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "13",
+      "name": "Assets from fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId",
+       "accountId",
+       "fulfillmentPlanId"
+      ],
+      "provides": [
+       "assetIds"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "Asset",
+        "foreignKey": "AccountId",
+        "parentKey": "accountId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "refused: step 3 alone",
+   "door": "API",
+   "selection": {
+    "only": [
+     "3"
+    ]
+   },
+   "refused": {
+    "name": "FlowPlanError",
+    "message": "step 3 (Locations upload) needs \"quoteId\", which no earlier selected step provides. Provided by: step 2 (Quote creation). Nothing was created."
+   }
+  },
+  {
+   "name": "refused: unknown step",
+   "door": "API",
+   "selection": {
+    "only": [
+     "99"
+    ]
+   },
+   "refused": {
+    "name": "FlowPlanError",
+    "message": "no step \"99\" in this flow. Available: 1, 2, 3, 5, 7, 11, 12, 13. Step ids are the reference document's own numbers."
+   }
+  },
+  {
+   "name": "refused: skip the quote",
+   "door": "API",
+   "selection": {
+    "skip": [
+     "2"
+    ]
+   },
+   "refused": {
+    "name": "FlowPlanError",
+    "message": "step 3 (Locations upload) needs \"quoteId\", which no earlier selected step provides. Provided by: step 2 (Quote creation). Nothing was created."
+   }
+  },
+  {
+   "name": "skip the tail",
+   "door": "API",
+   "selection": {
+    "skip": [
+     "11",
+     "12",
+     "13"
+    ]
+   },
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "3",
+     "5",
+     "7"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "opportunityId",
+       "accountName",
+       "opportunityName",
+       "accountFormPlan",
+       "opportunityFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": "excluded (--skip)"
+     },
+     {
+      "id": "12",
+      "name": "Submit for fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId"
+      ],
+      "provides": [
+       "fulfillmentPlanId"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": true,
+      "adopts": [
+       {
+        "sobject": "FulfillmentStep",
+        "foreignKey": "FulfillmentPlanId",
+        "parentKey": "fulfillmentPlanId"
+       }
+      ],
+      "skipped": "excluded (--skip)"
+     },
+     {
+      "id": "13",
+      "name": "Assets from fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId",
+       "accountId",
+       "fulfillmentPlanId"
+      ],
+      "provides": [
+       "assetIds"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "Asset",
+        "foreignKey": "AccountId",
+        "parentKey": "accountId"
+       }
+      ],
+      "skipped": "excluded (--skip)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "every step with a custom step spliced after 2",
+   "door": "API",
+   "selection": {},
+   "custom": true,
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "4",
+     "3",
+     "5",
+     "7",
+     "11",
+     "12",
+     "13"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "opportunityId",
+       "accountName",
+       "opportunityName",
+       "accountFormPlan",
+       "opportunityFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "4",
+      "name": "In-memory custom step",
+      "tag": "custom",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "customDone"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": null
+     },
+     {
+      "id": "12",
+      "name": "Submit for fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId"
+      ],
+      "provides": [
+       "fulfillmentPlanId"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": true,
+      "adopts": [
+       {
+        "sobject": "FulfillmentStep",
+        "foreignKey": "FulfillmentPlanId",
+        "parentKey": "fulfillmentPlanId"
+       }
+      ],
+      "skipped": null
+     },
+     {
+      "id": "13",
+      "name": "Assets from fulfillment",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "orderId",
+       "accountId",
+       "fulfillmentPlanId"
+      ],
+      "provides": [
+       "assetIds"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "Asset",
+        "foreignKey": "AccountId",
+        "parentKey": "accountId"
+       }
+      ],
+      "skipped": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "every step",
+   "door": "UI",
+   "selection": {},
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "3",
+     "5",
+     "7",
+     "11"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "accountName",
+       "opportunityId",
+       "opportunityName"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId",
+       "opportunityName"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteRoute",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": "UI",
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "example: quote-with-one-line",
+   "door": "UI",
+   "selection": {
+    "only": [
+     "1",
+     "2",
+     "5"
+    ]
+   },
+   "plan": {
+    "willRun": [
+     "1",
+     "2",
+     "5"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "accountName",
+       "opportunityId",
+       "opportunityName"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId",
+       "opportunityName"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteRoute",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": "UI",
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "example: quote-only",
+   "door": "UI",
+   "selection": {
+    "only": [
+     "1",
+     "2"
+    ]
+   },
+   "plan": {
+    "willRun": [
+     "1",
+     "2"
+    ],
+    "planned": [
+     {
+      "id": "1",
+      "name": "Account + Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [],
+      "provides": [
+       "accountId",
+       "accountName",
+       "opportunityId",
+       "opportunityName"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "2",
+      "name": "Quote creation",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "opportunityId",
+       "opportunityName"
+      ],
+      "provides": [
+       "quoteId",
+       "quoteName",
+       "quoteRoute",
+       "quoteAddress",
+       "quoteFormPlan"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": null
+     },
+     {
+      "id": "3",
+      "name": "Locations upload",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "recipientIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "5",
+      "name": "Products on the quote",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId"
+      ],
+      "provides": [
+       "lineIds"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "7",
+      "name": "Sync to Opportunity",
+      "tag": "standard",
+      "executor": null,
+      "requires": [
+       "quoteId",
+       "opportunityId"
+      ],
+      "provides": [
+       "syncedQuote"
+      ],
+      "hasApplicable": false,
+      "hasTeardown": false,
+      "adopts": [],
+      "skipped": "not selected (--steps)"
+     },
+     {
+      "id": "11",
+      "name": "Order from quote",
+      "tag": "standard",
+      "executor": "UI",
+      "requires": [
+       "quoteId",
+       "accountId",
+       "opportunityId",
+       "lineIds"
+      ],
+      "provides": [
+       "orderId",
+       "orderNumber"
+      ],
+      "hasApplicable": true,
+      "hasTeardown": false,
+      "adopts": [
+       {
+        "sobject": "OrderItem",
+        "foreignKey": "OrderId",
+        "parentKey": "orderId"
+       }
+      ],
+      "skipped": "not selected (--steps)"
+     }
+    ]
+   }
+  },
+  {
+   "name": "refused: a step with no UI door",
+   "door": "UI",
+   "selection": {
+    "only": [
+     "12"
+    ]
+   },
+   "refused": {
+    "name": "FlowPlanError",
+    "message": "no step \"12\" in this flow. Available: 1, 2, 3, 5, 7, 11. Step ids are the reference document's own numbers."
+   }
+  }
+ ]
+}

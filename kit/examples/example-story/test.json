@@ -1,0 +1,25 @@
+{
+  "id": "example-story",
+  "kind": "story",
+  "title": "Example, on screen: a user finds Accounts and opens an account",
+  "source": "kit/examples: an invented story that shows the format. Its two criteria are written here, not taken from a client.",
+  "door": "ui",
+  "writes": [],
+  "covers": [
+    "example",
+    "App Launcher",
+    "Account",
+    "record page"
+  ],
+  "acceptance": [
+    {
+      "id": "AC1",
+      "text": "A user can find Accounts through the App Launcher"
+    },
+    {
+      "id": "AC2",
+      "text": "An account's page shows the account's name"
+    }
+  ],
+  "status": "draft"
+}

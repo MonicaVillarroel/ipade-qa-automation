@@ -1,0 +1,367 @@
+{
+  "$doc": "What `npm run template:export` (scripts/template-export.mjs) takes from a project as the tool. A path ending in / is a folder with everything git tracks under it; any other is one file. Only tracked files are taken. `template/` itself and `template/files/**` (laid out at the target's root) are always added. An engagement's directory, tests/, run data and .env files are never taken, whatever stands here.",
+  "exampleClient": "template-client",
+  "$exampleClient": "The example client's directory under custom/. Its files are template/files/custom/<name>/. The export points the @actions/* alias of tsconfig.json at it. scripts/lib/org-configs.mjs knows the same name as the one engagement that is never a client.",
+  "include": [
+    "kit/",
+    "base/",
+    "scripts/",
+    "docs/spec/",
+    "docs/ARCHITECTURE.md",
+    "docs/DATA-LAYOUT.md",
+    "docs/KNOWN-DEFECTS.md",
+    "docs/MODULE-MAP.md",
+    "docs/NAVIGATOR.md",
+    "docs/PORTABILITY.md",
+    "ONBOARDING.md",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    ".dependency-cruiser.cjs",
+    ".env.example",
+    ".gitattributes",
+    ".gitignore",
+    ".npmrc",
+    "setup.sh",
+    "setup.cmd",
+    "tool.sh",
+    "tool.cmd",
+    "docs/SETUP-WITH-CLAUDE.md",
+    "docs/START-HERE.md"
+  ],
+  "$exclude": "Paths inside the included ones that stay behind.",
+  "exclude": [],
+  "$patches": "Edits made to exported tool files, each { file, find, replace, why }: the places where a tool file assumes a repository whose client has already proven a test. `find` must stand in the file exactly once; a patch whose `replace` already stands there counts as applied. A client's own replacements (its cases used as illustrations in tool documents) are not here: they are `replace` in custom/<client>/template-export.json.",
+  "patches": [
+    {
+      "file": "kit/fingerprints.test.ts",
+      "why": "The guard compares every proof on disk with its test and refuses to pass when it finds no proven test. A repository before its first proof (the template, a project on its first day) has none: there the guard is skipped and says so. With one proven test it runs as written.",
+      "find": "  assert.ok(tests.length > 0, \"no proven test found: the guard would check nothing\");\n",
+      "replace": "  // A repository before its first proof has nothing to compare: skipped and said, never passed.\n  if (!tests.length) return void t.skip(\"no proven test in this repository yet: nothing to compare\");\n"
+    },
+    {
+      "file": "ONBOARDING.md",
+      "why": "The page told a new client to copy the tool from another client's repository, because no template carried it. The template now does.",
+      "find": "Until the shared template\ncarries this tool, copy from a client repository that has it, taking `kit/`, `base/`, `scripts/`, `docs/`\nand the root files, and nothing of `custom/<their client>/` or `tests/`\n([`docs/BOUNDARY.md`](docs/BOUNDARY.md) lists every path and its side). Then:",
+      "replace": "It is a clone of the\ntemplate: the tool with an example client, `custom/template-client/`, which is renamed to the client's name\n(`git mv custom/template-client custom/<client>`; [`docs/BOUNDARY.md`](docs/BOUNDARY.md) lists every path and\nits side). Then:"
+    },
+    {
+      "file": "ONBOARDING.md",
+      "why": "Set-up is done by Claude with the person's agreement (docs/SETUP-WITH-CLAUDE.md), not handed back as a list of commands.",
+      "find": "If `doctor` reports something missing, give the person the command it prints; installing software and\nsigning in to an org are theirs to do.",
+      "replace": "If `doctor` reports something missing, follow [`docs/SETUP-WITH-CLAUDE.md`](docs/SETUP-WITH-CLAUDE.md): you\nrun the installs after the person agrees, and you open the Salesforce sign-in in their browser; the\npassword is theirs to type there, never in the chat."
+    },
+    {
+      "file": "package.json",
+      "why": "The two commands that make a clone of the template a client's project and put a real org in the placeholder's place exist only where a template's example client does; their scripts are under template/files/scripts/.",
+      "find": "    \"setup:state\": \"node --import ./scripts/lib/local-tools.mjs scripts/setup-state.mjs\"\n",
+      "replace": "    \"setup:state\": \"node --import ./scripts/lib/local-tools.mjs scripts/setup-state.mjs\",\n    \"client:new\": \"node --import ./scripts/lib/local-tools.mjs scripts/client-new.mjs\",\n    \"client:org\": \"node --import ./scripts/lib/local-tools.mjs scripts/client-org.mjs\"\n"
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "  const orgSaysNonProd = org.isSandbox || org.trialExpirationDate !== null;\n  if (!orgSaysNonProd) {\n    return {\n      allowed: false,\n      refusal:\n        `org \"${org.name}\" reports IsSandbox false AND no TrialExpirationDate ` +\n        `(${org.organizationType}) — it looks like production. The config permits writes, the ` +\n        \"org does not, and the gate needs both. If this is genuinely non-prod, that is a \" +\n        \"decision to record explicitly, not to loosen here.\",\n    };\n  }\n\n  const orgReason = org.isSandbox\n    ? \"IsSandbox true\"\n    : `TrialExpirationDate ${org.trialExpirationDate}`;\n  return {\n    allowed: true,\n    because: `config: ${profile.writesAllowedReason.trim()} · org: ${orgReason}`,\n  };\n}\n\n/** A refused write gate — thrown before any create, never swallowed. */\n",
+      "replace": "  // THE ORG half. Sandbox-only by default: `IsSandbox` true is the one fact that passes on its own.\n  const orgClass = classifyOrg(org, now);\n  if (orgClass === \"sandbox\") {\n    return { allowed: true, orgClass, because: `config: ${profile.writesAllowedReason.trim()} · org: sandbox (IsSandbox true)` };\n  }\n\n  // Not a sandbox. A trial or demo org is a SEPARATE class, never read as a sandbox: it needs its own\n  // permission in the config, an expiry that is present AND in the future, and an organization type the\n  // org states. An empty or past expiry never passes: a production org that grew out of a trial keeps one.\n  const type = org.organizationType.trim();\n  const trial = profile.nonSandboxTrial;\n  if (trial?.allowed !== true || !trial.reason?.trim()) {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" reports IsSandbox false (${type || \"no OrganizationType\"}, TrialExpirationDate ` +\n        `${org.trialExpirationDate || \"none\"}) — it looks like production, and this tool writes to sandboxes only. ` +\n        (orgClass === \"trial\"\n          ? `If it is a trial or demo org that may hold test records, that is a class of its own: add ` +\n            `\"nonSandboxTrial\": { \"allowed\": true, \"reason\": \"<why, and who agreed>\" } to org/${profile.org}.json.`\n          : \"Its trial expiry is absent or in the past, so no setting of the config allows writes here.\"),\n    };\n  }\n  if (orgClass !== \"trial\") {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" is not a sandbox and its TrialExpirationDate is ${org.trialExpirationDate ? `${org.trialExpirationDate}, which is not in the future` : \"absent\"} ` +\n        \"— it looks like production. nonSandboxTrial allows a trial org only while its trial runs.\",\n    };\n  }\n  if (!type) {\n    return { allowed: false, orgClass, refusal: `org \"${org.name}\" states no OrganizationType — it cannot be classified, so writes stay refused.` };\n  }\n  if (trial.organizationType !== undefined && trial.organizationType.trim().toLowerCase() !== type.toLowerCase()) {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" states OrganizationType \"${type}\", and nonSandboxTrial in org/${profile.org}.json expects ` +\n        `\"${trial.organizationType}\" — the config was written for another org.`,\n    };\n  }\n  return {\n    allowed: true,\n    orgClass,\n    because:\n      `config: ${profile.writesAllowedReason.trim()} · org: NOT a sandbox — trial class (${type}, ` +\n      `TrialExpirationDate ${org.trialExpirationDate}, in the future) allowed by nonSandboxTrial: ${trial.reason.trim()}`,\n  };\n}\n\n/** What kind of org the org's own facts describe. \"other\" is everything that is neither: read as production. */\nexport type OrgClass = \"sandbox\" | \"trial\" | \"other\";\n\n/**\n * True when `expiry` is a real calendar date or date-time, in ISO form, strictly after `now`. An absent, empty,\n * unreadable or impossible value (2027-02-31, which a lenient parser reads as 3 March) is false, like a past one.\n * A date with no time runs to the end of that day, in UTC. The same rule as scripts/lib/org-class.ts.\n */\nexport function trialStillRuns(expiry: string | null | undefined, now: Date = new Date()): boolean {\n  if (typeof expiry !== \"string\") return false;\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})?)?$/.exec(expiry.trim());\n  if (!m) return false;\n  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];\n  // The round trip: a date the calendar does not have comes back as another day.\n  const day = new Date(Date.UTC(y, mo - 1, d));\n  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) return false;\n  if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)) return false;\n  const at = m[4] === undefined ? Date.UTC(y, mo - 1, d, 23, 59, 59, 999) : Date.parse(expiry.trim().replace(/([+-]\\d{2})(\\d{2})$/, \"$1:$2\") + (m[7] ? \"\" : \"Z\"));\n  return Number.isFinite(at) && at > now.getTime();\n}\n\n/** The class of an org by its own facts alone. A trial is never called a sandbox. */\nexport function classifyOrg(org: Pick<OrgClassification, \"isSandbox\" | \"trialExpirationDate\">, now: Date = new Date()): OrgClass {\n  if (org.isSandbox === true) return \"sandbox\";\n  return trialStillRuns(org.trialExpirationDate, now) ? \"trial\" : \"other\";\n}\n\n"
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "export function evaluateWriteGate(profile: OrgProfile, org: OrgClassification): WriteGateVerdict {",
+      "replace": "export function evaluateWriteGate(profile: OrgProfile, org: OrgClassification, now: Date = new Date()): WriteGateVerdict {"
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "  /** Present when allowed: both halves, for the run header and the audit trail. */\n  because?: string;\n}",
+      "replace": "  /** Present when allowed: both halves, for the run header and the audit trail. */\n  because?: string;\n  /** What the org's own facts say it is, whenever the org half was reached. A trial is never reported as a sandbox. */\n  orgClass?: OrgClass;\n}"
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "//   2. THE ORG half   — the org's own facts say non-production: `IsSandbox` true, or a\n//      `TrialExpirationDate` (a time-limited demo/trial org).",
+      "replace": "//   2. THE ORG half   — the org's own facts say SANDBOX: `IsSandbox` true. A trial or demo org is a\n//      separate class: `nonSandboxTrial` in the config, plus a `TrialExpirationDate` in the future."
+    },
+    {
+      "file": "base/rlm-contracts/src/ports/org-profile.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "  /** Mandatory whenever writesAllowed is true: a permission without a stated reason is not a decision. */\n  writesAllowedReason?: string;\n",
+      "replace": "  /** Mandatory whenever writesAllowed is true: a permission without a stated reason is not a decision. */\n  writesAllowedReason?: string;\n  /**\n   * The explicit permission for an org that is NOT a sandbox: a trial or demo org. Without it the write gate\n   * passes sandboxes only. It is needed IN ADDITION to `writesAllowed`, and the org must still report a\n   * `TrialExpirationDate` in the future. `organizationType`, when given, must equal what the org states.\n   */\n  nonSandboxTrial?: { allowed: boolean; reason: string; organizationType?: string };\n"
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/write-gate.test.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "// The measured case this gate exists for: the engagement org answers IsSandbox false while\n// being a time-limited demo org. A naive \"sandbox only\" gate would refuse it forever and make\n// E2E testing impossible.\ntest(\"gate — IsSandbox false + a trial expiry is the demo-org case, and it passes\", () => {\n  const v = evaluateWriteGate(profile(allowed), org({ trialExpirationDate: \"2027-07-11\" }));\n  assert.equal(v.allowed, true);\n  assert.match(v.because!, /TrialExpirationDate 2027-07-11/);\n});\n",
+      "replace": "// A trial org is a class of its own: its expiry alone no longer passes, and with its own permission it\n// passes as a trial, never as a sandbox. (org-class.test.ts holds the cases one by one.)\ntest(\"gate — IsSandbox false + a trial expiry is refused without nonSandboxTrial, and passes with it as a TRIAL\", () => {\n  const now = new Date(\"2026-12-09T00:00:00Z\");\n  const trialOrg = org({ trialExpirationDate: \"2027-07-11\" });\n  const refused = evaluateWriteGate(profile(allowed), trialOrg, now);\n  assert.equal(refused.allowed, false);\n  assert.match(refused.refusal!, /nonSandboxTrial/);\n  const v = evaluateWriteGate(profile({ ...allowed, nonSandboxTrial: { allowed: true, reason: \"a trial org for this unit test\" } }), trialOrg, now);\n  assert.equal(v.allowed, true);\n  assert.equal(v.orgClass, \"trial\");\n  assert.match(v.because!, /NOT a sandbox — trial class .*TrialExpirationDate 2027-07-11/);\n});\n"
+    },
+    {
+      "file": "base/rlm-runtime/src/test-support.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "/** The measured shape of a demo org: NOT a sandbox, but time-limited. */\nexport const DEMO_ORG = {\n  records: [\n    {\n      Name: \"Demo Org\",\n      IsSandbox: false,\n      OrganizationType: \"Enterprise Edition\",\n      TrialExpirationDate: \"2027-07-11\",",
+      "replace": "/** The stand-in org of these tests: a sandbox. (The name is kept: many tests import it.) */\nexport const DEMO_ORG = {\n  records: [\n    {\n      Name: \"Demo Org\",\n      IsSandbox: true,\n      OrganizationType: \"Enterprise Edition\",\n      TrialExpirationDate: null,"
+    },
+    {
+      "file": "base/rlm-runtime/src/write.test.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "// The measured shape of a demo org — IsSandbox false is NOT the test, or E2E would be\n// impossible on the only org we have.\ntest(\"open — a demo org passes, and `because` names BOTH halves\", async () => {\n  const { fetchFn } = fakeOrg([]);\n  const { session } = await open(fetchFn);\n  assert.match(session.because, /config: unit test/);\n  assert.match(session.because, /org: TrialExpirationDate 2027-07-11/);\n  assert.equal(session.classification.isSandbox, false);",
+      "replace": "test(\"open — a sandbox passes, and `because` names BOTH halves\", async () => {\n  const { fetchFn } = fakeOrg([]);\n  const { session } = await open(fetchFn);\n  assert.match(session.because, /config: unit test/);\n  assert.match(session.because, /org: sandbox \\(IsSandbox true\\)/);\n  assert.equal(session.classification.isSandbox, true);"
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/add.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "  return { ...input, facts, apiVersion, nonProd: facts.isSandbox || facts.trialExpirationDate !== null };",
+      "replace": "  return { ...input, facts, apiVersion, nonProd: classifyOrg(facts) !== \"other\" };"
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/add.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "        ? `  this org reports non-production (${m.facts.isSandbox ? \"IsSandbox true\" : \"a TrialExpirationDate\"}), so the org half would pass.`",
+      "replace": "        ? m.facts.isSandbox\n          ? \"  this org reports IsSandbox true, so the org half would pass.\"\n          : \"  this org is NOT a sandbox; it reports a trial expiry in the future. A trial org is a separate class: the org half passes only with nonSandboxTrial { allowed, reason } in this file as well.\""
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/add.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "        : \"  this org reports IsSandbox false AND no TrialExpirationDate — it looks like PRODUCTION, and the org half would REFUSE.\",",
+      "replace": "        : \"  this org reports IsSandbox false AND no trial expiry in the future — it looks like PRODUCTION, and the org half would REFUSE.\","
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/add.ts",
+      "why": "The production boundary: sandbox-only by default. A trial or demo org is a separate class that needs its own key and reason in the config, a trial expiry that is present and in the future, and a stated organization type; an empty or past expiry never passes. The file is inside the dependency closure of proven tests in the project this template is exported from, so the change is made here and listed for that project's next kit batch.",
+      "find": "import { readOrgClassification, type OrgClassification } from \"../write-gate\";",
+      "replace": "import { classifyOrg, readOrgClassification, type OrgClassification } from \"../write-gate\";"
+    },
+    {
+      "file": "docs/PORTABILITY.md",
+      "why": "The document described a leak gate (`npm run leaks`, its tiers, `.leakwords`, `engagement:repo`) that this tool does not have. Corrected to the checks that exist: the boundary test in `npm test` and the export's word check.",
+      "find": "| a | `base/` **names** an org or a client | `npm run leaks` — but see the caveat below |\n| b | `base/` holds a **value measured on one org** | partially — `leaks` Tier-1f, below |",
+      "replace": "| a | `base/` **names** an org or a client | the boundary test inside `npm test`, for the words the client lists; the export's word check adds the org's name, Id, address and usernames |\n| b | `base/` holds a **value measured on one org** | nothing automatic: review |"
+    },
+    {
+      "file": "docs/PORTABILITY.md",
+      "why": "The document described a leak gate (`npm run leaks`, its tiers, `.leakwords`, `engagement:repo`) that this tool does not have. Corrected to the checks that exist: the boundary test in `npm test` and the export's word check.",
+      "find": "### What (b) is and is not gated for\n\n**Tier-1f** catches an org's **schema**: any `*__c` / `*__r` API name in `base/` or `scripts/`\noutside a test. It works because `__c` is a *form*, not a name — a field nobody has invented yet is\ncaught, the same reason Tier-1d was de-named. The budget is **zero**, deliberately: a counter with\nroom for one exception gets argued down one exception at a time.\n\nTwo gaps, stated rather than left to be discovered:\n\n- **Test fixtures are exempt.** A fixture must name a field to test anything. So an org-measured\n  value inside a Zone A `*.test.ts` — a `Contract_Term__c` with a 12/24/36/48/60 picklist, say —\n  is invisible to the tier. Accepted because a fixture is not shipped behaviour; revisit if the\n  count grows.\n- **Values that are not schema are not covered at all.** Timeouts, retry counts, thresholds, page\n  sizes, an expected set of CSV columns — each can be a measurement of one org wearing the clothes\n  of a constant, and no pattern distinguishes those from ordinary engineering defaults. Only review\n  catches them, which is why they are named here.\n\n### The caveat on (a): in this template the name tiers are INERT\n\nThe leak gate's **structural** tiers are live here — absolute machine paths, SF-Id shapes, sandbox\nhostnames, street addresses, product-code forms, non-Latin script. Its **name** tiers are not, and\ncannot be: `.leakwords` does not exist in a template (a template that shipped a list of past\nclients' names would *be* the leak), and Tier-2 derives client names from the directories under\n`custom/`, where the only entry is the skipped example.\n\nSo `leaks` running clean here means *no structural leak*, not *no client fact*. The name tiers\nactivate on the client side, once `.leakwords` exists and real engagements are present — which\n`npm run engagement:repo` arranges from the first commit, and which its test proves on every `npm test`\nby building a real engagement repository and running `leaks` inside it. When\nplanting a test leak to check the gate, plant a **structural** one — a planted name passes green\nand proves the opposite of what it looks like.\n\n",
+      "replace": "### What (a) is and is not gated for\n\n`scripts/lib/client-boundary.contract.test.mjs` searches every tracked text file of `kit/`, `base/` and\n`scripts/` for the words the engagement lists as its own (`clientWords` in `custom/<client>/engagement.json`),\nwithout regard to case, and refuses an import of an action or a literal `custom/<client>/` path. It plants a\nword and asserts that it is seen. `npm run template:export` searches the whole exported tree for the same\nwords plus the client's folder name and each org's name, alias, Id, address and usernames.\n\nTwo gaps, stated rather than left to be discovered:\n\n- **A client's fact written without one of its words passes.** A product's name, a page's label, a\n  custom field's API name: nothing recognises them unless the client lists them (`extraWords` in\n  `custom/<client>/template-export.json`, read by the export only).\n- **With no client there is nothing to search for.** In the template the only engagement is the example,\n  whose two words are placeholders that match nothing: the test running clean there means the mechanism\n  works (it sees its planted word), not that a check of names happened.\n\n### What (b) is not gated for\n\nNothing automatic finds a value measured on one org: a custom field's API name in `base/`, a timeout, a\nretry count, a threshold, a page size, an expected set of CSV columns. Each can be a measurement of one org\nwearing the clothes of a constant, and no pattern distinguishes those from ordinary engineering defaults.\nOnly review catches them, which is why they are named here.\n\n"
+    },
+    {
+      "file": "docs/PORTABILITY.md",
+      "why": "The document described a leak gate (`npm run leaks`, its tiers, `.leakwords`, `engagement:repo`) that this tool does not have. Corrected to the checks that exist: the boundary test in `npm test` and the export's word check.",
+      "find": "Same rule as the leak gate: a check",
+      "replace": "Same rule as every gate here: a check"
+    },
+    {
+      "file": "docs/KNOWN-DEFECTS.md",
+      "why": "The document named commands and scripts this tool does not have (`intake`, `check-leaks`, `engagement-new`, `engagement-repo`, `verify:clone`). Corrected to the code.",
+      "find": "Zone A, so nothing here names a client, an org or an instance. An engagement repository keeps its own\ncopy of this file and carries a fix back through `npm run intake`; when it does, the entry moves to\n*Closed* below with the commit that closed it.\n\n",
+      "replace": "Nothing here names a client, an org or an instance. A project keeps its own copy of this file; when it\ncloses an entry, the entry moves to *Closed* below with the commit that closed it.\n\n"
+    },
+    {
+      "file": "docs/KNOWN-DEFECTS.md",
+      "why": "The document named commands and scripts this tool does not have (`intake`, `check-leaks`, `engagement-new`, `engagement-repo`, `verify:clone`). Corrected to the code.",
+      "find": "`tsconfig.json` covers `scripts/**/*.ts` and `allowJs` is off, so the `.mjs` entry points — among them\n`check-leaks`, `test-dependency-law`, `run-tests`, `intake`, `engagement-new` and `engagement-repo` — are\nin no program, and `dep:check` cruises only `base` and `custom`. Their sole coverage is the test suite.\nTurning on `checkJs` for them is real work, not a flag flip.\n\n",
+      "replace": "`tsconfig.json` covers `scripts/**/*.ts` and `allowJs` is off, so the `.mjs` entry points — among them\n`test-dependency-law`, `run-tests`, `tree`, `doctor`, `setup`, `launch` and `template-export` — are in no\nprogram, and `dep:check` cruises `.ts` files only. Their sole coverage is the test suite. Turning on\n`checkJs` for them is real work, not a flag flip.\n\n"
+    },
+    {
+      "file": "docs/KNOWN-DEFECTS.md",
+      "why": "The document named commands and scripts this tool does not have (`intake`, `check-leaks`, `engagement-new`, `engagement-repo`, `verify:clone`). Corrected to the code.",
+      "find": "| `engagement:new` left a half-built directory a retry could not fix, and copied runtime trees out of the example | atomic scaffold (staging directory → rename), source-only copy |\n",
+      "replace": ""
+    },
+    {
+      "file": "docs/KNOWN-DEFECTS.md",
+      "why": "The document named commands and scripts this tool does not have (`intake`, `check-leaks`, `engagement-new`, `engagement-repo`, `verify:clone`). Corrected to the code.",
+      "find": "| `verify:clone` sent its rungs to `/dev/null` and deleted the clone, so a red rung was undiagnosable | rung logs captured; a failing rung prints its tail and the clone is kept |\n",
+      "replace": ""
+    },
+    {
+      "file": "ONBOARDING.md",
+      "why": "Brought in step with the code of the template: the write gate passes sandboxes only by default.",
+      "find": "| `write gate REFUSED` | writing is not allowed for this org | Section 8 — or this org must not be written to |",
+      "replace": "| `write gate refused: …` | writing is not allowed for this org, or it is not a sandbox | Section 8 — or this org must not be written to |"
+    },
+    {
+      "file": "ONBOARDING.md",
+      "why": "Brought in step with the code of the template: the write gate passes sandboxes only by default.",
+      "find": "1. **The org's own facts** say non-production (a sandbox, or a trial/demo org). The tool reads this.",
+      "replace": "1. **The org's own facts** say sandbox (`IsSandbox` true). The tool reads this. A trial or demo org is a\n   separate class: it also needs `\"nonSandboxTrial\": { \"allowed\": true, \"reason\": \"…\" }` in the config and a\n   trial expiry in the future."
+    },
+    {
+      "file": "ONBOARDING.md",
+      "why": "Sandbox only by default; a trial org is a separate class.",
+      "find": "A login to a **non-production** org: a sandbox, a scratch org or a demo/trial org. Never use production.",
+      "replace": "A login to a **sandbox**. Never use production. A trial or demo org is a separate class: the tool creates\nnothing in it unless a person allows it by name in the org's config (Section 8)."
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "find": "  const type = org.organizationType.trim();\n  const trial = profile.nonSandboxTrial;\n  if (trial?.allowed !== true || !trial.reason?.trim()) {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" reports IsSandbox false (${type || \"no OrganizationType\"}, TrialExpirationDate ` +\n        `${org.trialExpirationDate || \"none\"}) — it looks like production, and this tool writes to sandboxes only. ` +\n        (orgClass === \"trial\"\n          ? `If it is a trial or demo org that may hold test records, that is a class of its own: add ` +\n            `\"nonSandboxTrial\": { \"allowed\": true, \"reason\": \"<why, and who agreed>\" } to org/${profile.org}.json.`\n          : \"Its trial expiry is absent or in the past, so no setting of the config allows writes here.\"),\n    };\n  }\n  if (orgClass !== \"trial\") {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" is not a sandbox and its TrialExpirationDate is ${org.trialExpirationDate ? `${org.trialExpirationDate}, which is not in the future` : \"absent\"} ` +\n        \"— it looks like production. nonSandboxTrial allows a trial org only while its trial runs.\",\n    };\n  }\n  if (!type) {\n    return { allowed: false, orgClass, refusal: `org \"${org.name}\" states no OrganizationType — it cannot be classified, so writes stay refused.` };\n  }\n  if (trial.organizationType !== undefined && trial.organizationType.trim().toLowerCase() !== type.toLowerCase()) {\n    return {\n      allowed: false,\n      orgClass,\n      refusal:\n        `org \"${org.name}\" states OrganizationType \"${type}\", and nonSandboxTrial in org/${profile.org}.json expects ` +\n        `\"${trial.organizationType}\" — the config was written for another org.`,\n    };\n  }\n",
+      "replace": "  // The rule itself is not written here: `trialRefusal` (../rules/org-use.mjs) is the one trial rule, shared\n  // with discovery, adoption and every read, so a trial this gate refuses is never adopted or read either.\n  const type = org.organizationType.trim();\n  const trial = profile.nonSandboxTrial;\n  const trialNo = trialRefusal(org, profile, now);\n  if (trialNo || !trial) {\n    return { allowed: false, orgClass, refusal: `${trialNo ?? \"nonSandboxTrial is not set\"} — this tool writes to sandboxes only.` };\n  }\n",
+      "why": "One trial rule: the write gate takes its trial half from base/rlm-infra/src/rules/org-use.mjs instead of holding a copy."
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "find": "export function trialStillRuns(expiry: string | null | undefined, now: Date = new Date()): boolean {\n  if (typeof expiry !== \"string\") return false;\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})?)?$/.exec(expiry.trim());\n  if (!m) return false;\n  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];\n  // The round trip: a date the calendar does not have comes back as another day.\n  const day = new Date(Date.UTC(y, mo - 1, d));\n  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) return false;\n  if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)) return false;\n  const at = m[4] === undefined ? Date.UTC(y, mo - 1, d, 23, 59, 59, 999) : Date.parse(expiry.trim().replace(/([+-]\\d{2})(\\d{2})$/, \"$1:$2\") + (m[7] ? \"\" : \"Z\"));\n  return Number.isFinite(at) && at > now.getTime();\n}\n\n",
+      "replace": "export function trialStillRuns(expiry: string | null | undefined, now: Date = new Date()): boolean {\n  return ruleTrialStillRuns(expiry, now);\n}\n\n",
+      "why": "The date rule is the shared one, not a copy."
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "find": "  if (org.isSandbox === true) return \"sandbox\";\n  return trialStillRuns(org.trialExpirationDate, now) ? \"trial\" : \"other\";\n}",
+      "replace": "  return classOf(org, now);\n}",
+      "why": "The class is the shared rule's."
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "find": "import type { OrgConnection } from \"../connect\";",
+      "replace": "import type { OrgConnection } from \"../connect\";\nimport { classOf, trialRefusal, trialStillRuns as ruleTrialStillRuns } from \"../rules/org-use.mjs\";",
+      "why": "Import of the one rule."
+    },
+    {
+      "file": "base/rlm-infra/src/write-gate/index.ts",
+      "find": "A date with no time runs to the end of that day, in UTC. The same rule as scripts/lib/org-class.ts.",
+      "replace": "A date with no time runs to the end of that day, in UTC. The rule is ../rules/org-use.mjs; this is its name here.",
+      "why": "The twin file is gone."
+    },
+    {
+      "file": "base/rlm-infra/src/index.ts",
+      "find": "export * from \"./write-gate\";",
+      "replace": "export * from \"./write-gate\";\nexport * from \"./rules\";",
+      "why": "The org-use rule and the reference-path rule are part of the infra package."
+    },
+    {
+      "file": "base/rlm-run/src/discover.ts",
+      "find": "  // One headroom check for the run. An emergency stop here refuses to start rather than\n  // abandoning a half-read capture nothing can use.\n  await assertApiHeadroom(conn);",
+      "replace": "  // Before anything is read: may this org be used at all? Asked HERE, in the operation itself, so that every\n  // door to discovery passes it: the command line, the dashboard, a caller written later. Production is never\n  // read; a trial needs the person's own key; an org that cannot be asked is refused (rlm-infra/src/rules).\n  await assertOrgUsable(conn, profile);\n\n  // One headroom check for the run. An emergency stop here refuses to start rather than\n  // abandoning a half-read capture nothing can use.\n  await assertApiHeadroom(conn);",
+      "why": "Production exclusion covers reads: discovery refuses in shared operation code, not only at the command line."
+    },
+    {
+      "file": "base/rlm-run/src/discover.ts",
+      "find": "import type {\n  EngagementPaths,",
+      "replace": "import { assertOrgUsable } from \"@rlm/infra\";\nimport type {\n  EngagementPaths,",
+      "why": "Import for the org-use check."
+    },
+    {
+      "file": "base/rlm-run/src/discover.ts",
+      "find": "// Read-only from end to end. Nothing here can create, update or delete; the write gate is not\n// consulted because there is nothing for it to gate.",
+      "replace": "// Read-only from end to end. Nothing here can create, update or delete; the write gate is not\n// consulted because there is nothing for it to gate. The ORG-USE rule is consulted, first of all: reading\n// production is excluded as well as writing to it.",
+      "why": "Comment kept true."
+    },
+    {
+      "file": "kit/run.ts",
+      "find": "    const headroom = await assertApiHeadroom(this.conn);",
+      "replace": "    // May this org be used at all? Asked for EVERY door, `read` included: a read-only test is still work on\n    // the org, and production is never read. The write gate below is a second, separate question.\n    await assertOrgUsable(this.conn, this.profile);\n    const headroom = await assertApiHeadroom(this.conn);",
+      "why": "Production exclusion covers read-only tests: the run start asks the org-use rule for every door."
+    },
+    {
+      "file": "kit/run.ts",
+      "find": "import { loadEngagementPorts } from \"../scripts/lib/engagement\";",
+      "replace": "import { loadEngagementPorts } from \"../scripts/lib/engagement\";\nimport { assertOrgUsable } from \"@rlm/infra\";",
+      "why": "Import for the org-use check."
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/index.ts",
+      "find": "export function loadOrgProfile(path: string): OrgProfile {\n  let parsed: unknown;",
+      "replace": "export function loadOrgProfile(path: string): OrgProfile {\n  // The reference examples are never loaded as an org: the worked example under custom/_examples/ and every\n  // engagement's annotated org/example.json. Judged on the RESOLVED path, here in the loader, so that no\n  // spelling of the path and no way of starting a script gets past (../rules/reference.mjs).\n  // The path is judged as the file system reads it, and the SAME canonical path is the one that is read.\n  const reference = referencePath(path);\n  if (reference.refusal) throw new Error(`org config refused: ${reference.refusal}`);\n  let parsed: unknown;",
+      "why": "The reference examples are refused in the org-config loader, on resolved paths."
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/index.ts",
+      "find": "import { basename } from \"node:path\";",
+      "replace": "import { basename } from \"node:path\";\nimport { referencePath } from \"../rules/reference.mjs\";",
+      "why": "Import for the reference rule."
+    },
+    {
+      "file": "scripts/lib/engagement.ts",
+      "find": "export async function loadEngagementPorts(\n  engagementRoot: string,\n  notify?: (message: string) => void,\n): Promise<EngagementPorts | undefined> {\n",
+      "replace": "export async function loadEngagementPorts(\n  engagementRoot: string,\n  notify?: (message: string) => void,\n): Promise<EngagementPorts | undefined> {\n  // A reference folder is never an engagement (custom/_examples/…), whatever spelling its path was given in.\n  // Judged as the file system reads it; the folder that is loaded is the canonical one that was judged.\n  const reference = referencePath(engagementRoot);\n  if (reference.refusal) throw new Error(`engagement refused: ${reference.refusal}`);\n  engagementRoot = reference.canonical;\n",
+      "why": "The reference examples are refused in the engagement loader, on resolved paths."
+    },
+    {
+      "file": "scripts/lib/engagement.ts",
+      "find": "import { existsSync } from \"node:fs\";",
+      "replace": "import { existsSync } from \"node:fs\";\nimport { referencePath } from \"../../base/rlm-infra/src/rules/reference.mjs\";",
+      "why": "Import for the reference rule."
+    },
+    {
+      "file": "kit/manifest.ts",
+      "find": "  if (asked) {\n    if (!existsSync(join(custom, asked, \"org\")))",
+      "replace": "  if (asked) {\n    // One folder directly under custom/, never a path and never a reference folder (base/rlm-infra/src/rules/reference.mjs).\n    const no = engagementNameRefusal(asked) ?? referencePathRefusal(join(custom, asked));\n    if (no) throw new Error(`QA_ENGAGEMENT: ${no}`);\n    if (!existsSync(join(custom, asked, \"org\")))",
+      "why": "QA_ENGAGEMENT is validated where the kit resolves the engagement, not only at the npm entry."
+    },
+    {
+      "file": "kit/manifest.ts",
+      "find": "import { validateDeclaration, type InputsDeclaration } from \"./inputs\";",
+      "replace": "import { engagementNameRefusal, referencePathRefusal } from \"../base/rlm-infra/src/rules/reference.mjs\";\nimport { validateDeclaration, type InputsDeclaration } from \"./inputs\";",
+      "why": "Import for the reference rule."
+    },
+    {
+      "file": "scripts/discover.ts",
+      "find": "import { OrgUseRefusedError, assertOrgUsable } from \"@rlm/infra/rules\";",
+      "replace": "import { OrgUseRefusedError, assertOrgUsable } from \"@rlm/infra\";",
+      "why": "In the template the infra index exports the rule, so the entry point reaches it through the index."
+    },
+    {
+      "file": "scripts/lib/architecture.contract.test.mjs",
+      "find": "  {\n    file: \"scripts/discover.ts\",\n    reason:\n      \"the org-use rule (rlm-infra/src/rules): rlm-infra's index does not export it in this repository yet, because \" +\n      \"the index is a file every proven test stands on and changes with the next batch of kit changes; until then \" +\n      \"this entry point reaches the rule's own index, which is its public face\",\n  },\n",
+      "replace": "",
+      "why": "No deep import is left to allow."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/connection.ts",
+      "find": "  private async requestOnce(\n    path: string,\n    init?: { method?: string; body?: unknown; headers?: Record<string, string>; mutates?: boolean },\n  ): Promise<unknown> {\n    const creds = await this.auth.resolve();\n    await this.proveOrg(creds);",
+      "replace": "  /**\n   * ── May this org be used at all? Asked before the first request a token carries ──\n   *\n   * This is the ONE place the question is asked for every live read and write: every REST call of the tool\n   * leaves through `requestOnce`, whoever made the connection (the factory, a script, the dashboard, the kit),\n   * so nothing can read an org this connection has not classified. The org's own row of Organization is asked\n   * with this token, directly (never through `request`, which would ask itself), judged by the one rule\n   * (../rules/org-use.mjs: a sandbox, or a trial a person allowed; production never, reading included; the Id\n   * held against the config's), and the answer is kept per token for the life of the connection. The factory\n   * asks the same gate before it hands a token out for a use that is not a request (`gatedStrategy`).\n   *\n   * What is NOT behind this gate, and why (the whole list):\n   *   1. the classification query itself, below: it is the question;\n   *   2. the identity questions (`proveOrg`, `whoIs`: the userinfo endpoint and the CLI's own answer): they say\n   *      whose a token is and read no data of the org;\n   *   3. a connection given a STAND-IN transport (`fetchFn` injected), and a factory given a stand-in strategy\n   *      or transport: they reach no org. Only tests inject them; scripts/lib/org-use-choke.contract.test.mjs\n   *      refuses a non-test file that does. A test of the gate\n   *      itself turns it on over a stand-in with `gateStandIn`.\n   * A failure to ask is a refusal in a fixed sentence (../rules/failures.mjs): the error's own text is not repeated.\n   */\n  async assertUsable(creds: OrgCredentials): Promise<void> {\n    if (this.opts.gateStandIn !== true && this.fetchFn !== fetch) return;\n    const digest = createHash(\"sha256\").update(creds.accessToken).digest(\"hex\");\n    if (this.usableTokens.has(digest)) return;\n    const version = this.profile.apiVersion ?? this.apiVersionCache ?? CLASSIFY_API_VERSION;\n    let res: Response;\n    try {\n      res = await this.fetchFn(`${creds.instanceUrl}/services/data/v${version}/query?q=${encodeURIComponent(ORG_CLASS_SOQL)}`, {\n        method: \"GET\",\n        signal: AbortSignal.timeout(READ_DEADLINE_MS),\n        headers: { Authorization: `Bearer ${creds.accessToken}` },\n      });\n    } catch (e) {\n      throw new OrgUseRefusedError(`its class could not be measured (${requestFailureSentence(e)}), and an org whose class is unknown is not used`);\n    }\n    if (res.status === 401) throw new AuthExpiredError(\"session expired or invalid\");\n    const body = (await res.json().catch(() => null)) as { records?: Array<Record<string, unknown>> } | null;\n    const row = res.ok ? body?.records?.[0] : undefined;\n    if (!row) throw new OrgUseRefusedError(`its class could not be measured (the org answered ${res.status} to the one question about what it is), and an org whose class is unknown is not used`);\n    assertOrgMayBeUsed(\n      {\n        ...(typeof row[\"Id\"] === \"string\" ? { orgId: row[\"Id\"] } : {}),\n        ...(typeof row[\"Name\"] === \"string\" ? { name: row[\"Name\"] } : {}),\n        isSandbox: row[\"IsSandbox\"] as boolean,\n        organizationType: typeof row[\"OrganizationType\"] === \"string\" ? row[\"OrganizationType\"] : \"\",\n        trialExpirationDate: typeof row[\"TrialExpirationDate\"] === \"string\" ? row[\"TrialExpirationDate\"] : null,\n      },\n      this.profile,\n    );\n    this.usableTokens.add(digest);\n  }\n\n  private async requestOnce(\n    path: string,\n    init?: { method?: string; body?: unknown; headers?: Record<string, string>; mutates?: boolean },\n  ): Promise<unknown> {\n    const creds = await this.auth.resolve();\n    await this.proveOrg(creds);\n    await this.assertUsable(creds);",
+      "why": "The org-use rule is asked inside the connection, before the first request a token carries: every live read and write is behind it by construction."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/connection.ts",
+      "find": "  private readonly provenTokens = new Set<string>();\n",
+      "replace": "  private readonly provenTokens = new Set<string>();\n  /** Digests of the tokens whose org was classified and may be used (`proveUsable`). */\n  private readonly usableTokens = new Set<string>();\n",
+      "why": "State of the org-use gate."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/connection.ts",
+      "find": "      identityDeadlineMs?: number;\n      retryDelaysMs?: readonly number[];",
+      "replace": "      identityDeadlineMs?: number;\n      /** A test of the org-use gate turns it on over its stand-in transport. Production passes nothing: the gate is on. */\n      gateStandIn?: boolean;\n      retryDelaysMs?: readonly number[];",
+      "why": "The test knob of the gate."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/connection.ts",
+      "find": "import { askWho, assertSameOrg, IDENTITY_DEADLINE_MS, IdentityUnavailableError } from \"./identity\";",
+      "replace": "import { askWho, assertSameOrg, IDENTITY_DEADLINE_MS, IdentityUnavailableError } from \"./identity\";\nimport { requestFailureSentence } from \"../rules/failures.mjs\";\nimport { OrgUseRefusedError, assertOrgMayBeUsed } from \"../rules/org-use.mjs\";\n\n/** The one question about what an org is. Any API version an org serves answers it; the config's own is used when it names one. */\nconst ORG_CLASS_SOQL = \"SELECT Id, Name, IsSandbox, OrganizationType, TrialExpirationDate FROM Organization LIMIT 1\";\nconst CLASSIFY_API_VERSION = \"60.0\";",
+      "why": "Imports and the classification query."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/sf-cli.ts",
+      "find": "  async resolve(): Promise<OrgCredentials> {\n    if (this.cached && this.cached.expires > Date.now()) return this.cached.creds;\n    const stdout = await runSf(",
+      "replace": "  /**\n   * The credentials, or a failure in ONE of the fixed sentences. What the CLI printed when it failed can hold a\n   * credential (it dumps requests and answers), so it is read here, where it is caught, to decide which kind of\n   * failure this is, and goes no further: no caller of the auth layer ever holds the CLI's own error text.\n   */\n  async resolve(): Promise<OrgCredentials> {\n    try {\n      return await this.resolveFromCli();\n    } catch (e) {\n      const failure = failureCategory(e);\n      if (e instanceof SfSpawnUnavailableError) throw new SfSpawnUnavailableError(FAILURES[\"cli-missing\"]);\n      throw new SignInFailedError(failure, this.alias);\n    }\n  }\n\n  private async resolveFromCli(): Promise<OrgCredentials> {\n    if (this.cached && this.cached.expires > Date.now()) return this.cached.creds;\n    const stdout = await runSf(",
+      "why": "No raw CLI error text leaves the auth layer: SfCliAuth maps what it caught to a fixed category."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/sf-cli.ts",
+      "find": "export class SfCliAuth implements AuthStrategy {",
+      "replace": "/** A sign-in through the CLI that failed, said in one of the fixed sentences (../rules/failures.mjs). */\nexport class SignInFailedError extends Error {\n  constructor(\n    readonly failure: FailureCategory,\n    alias: string,\n  ) {\n    super(`the sign-in under the alias \"${alias}\" did not work: ${FAILURES[failure]}`);\n    this.name = \"SignInFailedError\";\n  }\n}\n\nexport class SfCliAuth implements AuthStrategy {",
+      "why": "The error the auth layer throws."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/sf-cli.ts",
+      "find": "import type { AuthStrategy, OrgCredentials } from \"./types\";",
+      "replace": "import type { AuthStrategy, OrgCredentials } from \"./types\";\nimport { FAILURES, failureCategory, type FailureCategory } from \"../rules/failures.mjs\";",
+      "why": "Import of the fixed sentences."
+    },
+    {
+      "file": "base/rlm-infra/src/org-config/index.ts",
+      "find": "    parsed = readJsonFile(path);",
+      "replace": "    parsed = readJsonFile(reference.canonical);",
+      "why": "The loader reads the canonical path it judged."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/factory.ts",
+      "find": "    const conn = new OrgConnection(profile, strategy, this.log, this.deps.fetchFn);\n    const access: OrgAccess = { conn, strategy };",
+      "replace": "    const conn = new OrgConnection(profile, strategy, this.log, this.deps.fetchFn);\n    // Credentials leave the factory only for an org that may be used: the strategy a caller gets asks the\n    // connection's own gate before it hands a token out (a browser session, a persona's sign-in and an identity\n    // check take their token from here, not through a request). A persona's strategy stands on the operator's,\n    // which is the gated one, so it needs no wrapper of its own (and keeps its class, which callers ask for).\n    // A factory given stand-ins (a strategy or a transport: tests only, see the gate's own list in connection.ts)\n    // hands the stand-in out as it is.\n    const standIn = !!(this.deps.build || this.deps.buildFor || this.deps.fetchFn);\n    const access: OrgAccess = { conn, strategy: standIn || strategy instanceof LoginAsAuth ? strategy : gatedStrategy(strategy, conn) };",
+      "why": "Credentials from the factory are behind the org-use gate as well as requests."
+    },
+    {
+      "file": "base/rlm-infra/src/connect/factory.ts",
+      "find": "function aliasFor(profile: OrgProfile, personaId: PersonaId): string {",
+      "replace": "/** The same strategy, whose every answer is preceded by the connection's org-use gate (kept per token: asked once). */\nfunction gatedStrategy(raw: AuthStrategy, conn: OrgConnection): AuthStrategy {\n  return {\n    kind: raw.kind,\n    resolve: async () => {\n      const creds = await raw.resolve();\n      await conn.assertUsable(creds);\n      return creds;\n    },\n    invalidate: () => raw.invalidate(),\n  };\n}\n\nfunction aliasFor(profile: OrgProfile, personaId: PersonaId): string {",
+      "why": "The gated strategy."
+    }
+  ]
+}

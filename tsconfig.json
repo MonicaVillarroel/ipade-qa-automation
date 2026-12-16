@@ -1,0 +1,63 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "baseUrl": ".",
+    // Path aliases mirror docs/MODULE-MAP.md. They exist so an import reads as a module
+    // boundary crossing, not a relative walk — ../../rlm-infra hides which tier you left.
+    "paths": {
+      "@rlm/contracts": ["base/rlm-contracts/src"],
+      "@rlm/contracts/*": ["base/rlm-contracts/src/*"],
+      "@rlm/infra": ["base/rlm-infra/src"],
+      "@rlm/infra/*": ["base/rlm-infra/src/*"],
+      "@rlm/report": ["base/rlm-report/src"],
+      "@rlm/report/*": ["base/rlm-report/src/*"],
+      "@rlm/platform": ["base/rlm-platform/src"],
+      "@rlm/platform/*": ["base/rlm-platform/src/*"],
+      "@rlm/discovery": ["base/rlm-discovery/src"],
+      "@rlm/discovery/*": ["base/rlm-discovery/src/*"],
+      "@rlm/runtime": ["base/rlm-runtime/src"],
+      "@rlm/runtime/*": ["base/rlm-runtime/src/*"],
+      "@rlm/check": ["base/rlm-check/src"],
+      "@rlm/check/*": ["base/rlm-check/src/*"],
+      "@rlm/baseline": ["base/rlm-baseline/src"],
+      "@rlm/baseline/*": ["base/rlm-baseline/src/*"],
+      "@rlm/run": ["base/rlm-run/src"],
+      "@rlm/run/*": ["base/rlm-run/src/*"],
+      "@rlm/ui-test": ["base/rlm-ui-test/src"],
+      "@rlm/ui-test/*": ["base/rlm-ui-test/src/*"],
+      "@rlm/app": ["base/rlm-app/src"],
+      "@rlm/app/*": ["base/rlm-app/src/*"],
+      "@kit": ["kit/index.ts"],
+      // The engagement's own actions in the org (custom/<client>/actions). One of the two places that name the
+      // client directory outside custom/ and tests/; the boundary check keeps it in step with the directory.
+      "@actions/*": ["custom/template-client/actions/*"],
+      "@kit/*": ["kit/*"]
+    }
+  },
+  // scripts/ is type-checked too — a maintenance script that no longer compiles is a
+  // script nobody runs, and the gate scripts are load-bearing.
+  //
+  // **The .ts half only.** `allowJs` is off, so the `.mjs` files under `scripts/` are in NO
+  // program: `test-dependency-law`, `run-tests`, `tree`, `doctor`, `launch`
+  // and the `lib/` twins. `dep:check` does not see them either — it cruises `base`
+  // and `custom`. Their only coverage is the test suite, which is why several of them now carry one.
+  // Said here because the sentence above read as covering all of `scripts/` and does not; turning on
+  // `checkJs` for them is a real piece of work, not a flag flip, and it is in docs/KNOWN-DEFECTS.md.
+  "include": ["base/**/*.ts", "custom/**/*.ts", "scripts/**/*.ts", "kit/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules", "dist", "**/artifacts/**", "**/reports/**"]
+}

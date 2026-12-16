@@ -1,0 +1,112 @@
+{
+  "$comment": [
+    "THE ANNOTATED TEMPLATE of an org config. Never loaded: every reader skips the name example.json.",
+    "One file per org, named <org>.json. `npm run org:add -- <client> --alias <sf alias>` writes the measured part",
+    "(org, label, alias, orgId, instanceUrl, isSandbox, authMethod) from the org itself; a person adds the rest.",
+    "Every value below is a placeholder. Keys that start with $ are notes: the loader removes them at every depth,",
+    "so write beside each number how and when it was measured.",
+    "",
+    "NEVER store a token, a password, a client id or a client secret here. This file is committed.",
+    "Secrets come from the environment (.env, never committed); a config names only the VARIABLE names."
+  ],
+
+  "$org": "Required. The org's name inside this tool; must equal the file name without .json. Letters, digits, . _ - only. It names custom/<client>/artifacts/<org>/, baselines/<org>/, recovery/<org>/ and the slot folder.",
+  "org": "client-sandbox",
+
+  "$label": "Optional. What reports and the dashboard call the org.",
+  "label": "Client (sandbox)",
+
+  "$alias": "Required. The conventional sf CLI alias, used until a person connects their own (the dashboard's Run as → Connect writes a person's own alias and username into the gitignored local/identity/<org>.json).",
+  "alias": "client-sandbox",
+
+  "$orgId": "Optional, written by org:add (SELECT Id FROM Organization). Every token the tool opens on this org, persona and cleanup included, is checked against it. 18 characters; the value below is not an Id.",
+  "orgId": "00D000000000000AAA",
+
+  "$instanceUrl": "Required. The org's own address, as the org answers it.",
+  "instanceUrl": "https://client--sandbox.sandbox.my.salesforce.invalid",
+
+  "$apiVersion": "Optional and normally ABSENT: the connection discovers the highest version the org serves. Set it only to hold an org back, with the reason beside it. Same for \"release\": read from the org, never typed.",
+
+  "$isSandbox": "Required in practice; org:add reads Organization.IsSandbox. The write gate reads the org's own facts again at run time: this value alone allows nothing.",
+  "isSandbox": true,
+
+  "$isReference": "Optional, default false. TRUE marks the golden-baseline org other orgs are compared against. Between two orgs where neither is the reference, a difference means they DISAGREE, and the cross-org report says exactly that.",
+  "isReference": false,
+
+  "$writeGate": [
+    "The human half of the write gate. Absent or false: the tool creates nothing in this org (discover, compare,",
+    "org:find and read-only tests still work). true REQUIRES writesAllowedReason: one sentence, typed by a person,",
+    "saying why this org may hold test records and who agreed. The other half is the org itself: the tool reads",
+    "IsSandbox and the organization type at run time and refuses an org that looks like production, whatever",
+    "stands here. Every test that works through the screen passes this gate before its first act.",
+    "clientFacing: true when the client's people look into this org. It bans every name- or prefix-scoped sweep:",
+    "records are deleted only by the Id the run recorded in its ledger. Default false.",
+    "After setting it: `npm run write:verify -- <this file>` (one Account, created and deleted by Id).",
+    "SANDBOX ONLY BY DEFAULT: the org half passes on IsSandbox true. An org that is NOT a sandbox gets no test",
+    "records, unless it is a trial or demo org AND a person adds the separate key nonSandboxTrial (below) AND",
+    "the org's TrialExpirationDate is a date in the future. An empty or past expiry never passes."
+  ],
+  "$nonSandboxTrial": [
+    "Optional, and absent for a sandbox. The explicit permission for a trial or demo org, in addition to",
+    "writesAllowed: { \"allowed\": true, \"reason\": \"<why this trial org may hold test records, who agreed>\" }.",
+    "Optional third key \"organizationType\": the type the org must state (for example \"Developer Edition\").",
+    "Shown here under a $ key so that copying this file does not switch it on."
+  ],
+  "writesAllowed": false,
+  "writesAllowedReason": "",
+  "clientFacing": true,
+
+  "$lightningApp": [
+    "Optional. The Lightning app every record address is built in: /lightning/app/<lightningApp>/r/…",
+    "<namespace>__<DeveloperName>, c__<DeveloperName> for a local app (SELECT DeveloperName, NamespacePrefix FROM AppDefinition).",
+    "Absent: the app-agnostic address, and a run lands in whichever app that user's session used last.",
+    "Prefer a standard-navigation app: a console app opens records as workspace tabs and the driver cannot tell them apart."
+  ],
+  "lightningApp": "c__Example_Sales_App",
+
+  "$caps": [
+    "Optional. Measured facts about the org, never guesses; write the measurement beside the number.",
+    "ui: how many browser drivers of the older fixed flow (e2e:ui, the dashboard's UI sweep) may run at once as one user.",
+    "    1 to 3. Absent: 1. Measure with `npm run ui:sessions -- <this file> --contexts N --rounds 10`.",
+    "sessions: how many test sessions of the kit (a run, a proof or a live explore session each) may work against the",
+    "    org at once; kept by kit/slots.ts. 1 to 8. Absent: 1. A proof with --parallel needs 2 free. A session as a",
+    "    Login As persona is admitted only when nobody else is at work, whatever this number is.",
+    "Any other key under caps is refused by the loader; a number outside the range is refused, never clamped."
+  ],
+  "caps": { "ui": 1, "sessions": 1 },
+
+  "$personaAccess": [
+    "Optional. How a run that names a persona (--persona salesRep) reaches that persona's user on this org:",
+    "\"via\": \"login-as\" means the tool signs in as the person themselves and then uses Salesforce's own Login As",
+    "(Setup → Users → Login) into the QA user. Nobody holds the QA user's password or token. It needs",
+    "'Administrators Can Log in as Any User' in the org and Manage Users + Modify All Data on the person.",
+    "\"personas\": role id → that QA user's username on THIS org. The role ids are the ones policy/personas.ts of",
+    "the engagement declares (a `personas` port; without one there are no personas and this block is not needed).",
+    "One user may not stand for two roles, and none may be the operator's own user.",
+    "Absent: a persona is a CLI alias someone signed in as, bound per person in local/identity/<org>.json."
+  ],
+  "personaAccess": {
+    "via": "login-as",
+    "personas": {
+      "salesRep": "qa.salesrep@client.example.invalid",
+      "dealDesk": "qa.dealdesk@client.example.invalid"
+    }
+  },
+
+  "$authMethod": [
+    "Required. sf-cli: `sf org login web -a <alias>` and nothing else; the CLI owns the token and its refresh.",
+    "external-client-app: client credentials of an External Client App, for a machine with no signed-in CLI.",
+    "Then add the block shown under $externalClientAppExample; its values are environment variable NAMES."
+  ],
+  "authMethod": "sf-cli",
+
+  "$externalClientAppExample": {
+    "authMethod": "external-client-app",
+    "externalClientApp": {
+      "clientIdEnv": "RLM_ECA_CLIENT_ID",
+      "clientSecretEnv": "RLM_ECA_CLIENT_SECRET",
+      "loginUrl": "https://test.salesforce.com",
+      "$scopes": "A key named scopes is accepted here and read by no code: the token request sends the grant type, the client id and the client secret only. The scopes are set on the External Client App itself, in the org."
+    }
+  }
+}
